@@ -1,12 +1,12 @@
 ---
 id: DOC-004
 title: "Agent tooling reference"
-summary: "codenav and webnav MCP servers (config for Cursor vs Claude Code, package repos, PyPI publishing), Cursor/Claude rule pairs, smart-commit-guard secret gate, and tooling gotchas"
+summary: "codenav and webnav MCP servers (config for Claude Code, Cursor and Codex, package repos, PyPI publishing), Cursor/Claude rule pairs, smart-commit-guard secret gate, and tooling gotchas"
 type: reference
 status: current
-updated: 2026-11-17
+updated: 2026-11-28
 verified:
-covers: [.mcp.json, .cursor/**, .claude/**, .github/workflows/secret-scan.yml]
+covers: [.mcp.json, .cursor/**, .claude/**, .codex/config.toml, .github/workflows/secret-scan.yml]
 related: [DOC-011]
 supersedes:
 superseded_by:
@@ -34,24 +34,23 @@ package [`webnav-ts-mcp`](https://github.com/illescasDaniel/webnav-ts-mcp) (own 
 
 Shared helpers: [`mcp-nav-shared`](https://github.com/illescasDaniel/mcp-nav-shared).
 
-## MCP config — Cursor vs Claude Code
+## MCP config — Claude Code, Cursor and Codex
 
-`codenav` and `webnav` are registered in two host-specific config files
-(intentional duplicates, not a symlink — each host has different path
-interpolation):
+`codenav` and `webnav` are registered in three host-specific project configs:
 
 | File | Host | Path / project root |
 |------|------|---------------------|
-| `.mcp.json` | Claude Code | `${CLAUDE_PROJECT_DIR:-.}` |
+| `.mcp.json` | Claude Code | workspace discovery / process cwd |
 | `.cursor/mcp.json` | Cursor | `${workspaceFolder}` |
+| `.codex/config.toml` | Codex | project workspace |
 
-Both launch codenav with `uvx --from "codenav-mcp>=0.2.0,<0.3" codenav-mcp` (own isolated environment, not a project dependency) and webnav with `npx`; Cursor also pins the matching
+All three launch codenav with `uvx --from "codenav-mcp==2.0.0" codenav-mcp` (own isolated environment, not a project dependency) and webnav with `npx --yes webnav-ts-mcp@^0.2.0`; Cursor also pins the matching
 `CODENAV_MCP_WORKSPACE` / `WEBNAV_MCP_WORKSPACE` env vars. Cursor has been
 observed spawning project MCP stdio with cwd set to `$HOME`, so relative
-script paths alone fail there; Claude expands `${CLAUDE_PROJECT_DIR:-.}`
-and usually uses the project as cwd. When editing launch args or env for
-these servers, update **both** files together (same servers, different
-placeholders).
+script paths alone fail there; Claude's config leaves workspace discovery
+to the servers. When editing launch args or env for
+these servers, update **all three** files together (same servers, host-specific
+workspace settings). Keep codenav in project config rather than a user-level config.
 
 **Worktrees.** Claude Code starts these servers once, from the *main*
 checkout, even when the session works in a linked git worktree
@@ -80,8 +79,8 @@ workspace switches can fail once and succeed on retry.
 
 Both servers are written to be reusable outside this repo (they may ship as
 standalone tools for other projects some day), so every SpaceMaker-specific
-assumption is pushed into **this repo's own `.mcp.json`/`.cursor/mcp.json`
-env vars**, not hardcoded in the server source — following the same
+assumption is pushed into **this repo's own MCP configuration env vars**,
+not hardcoded in the server source — following the same
 override-with-sane-default shape as `CODENAV_MCP_WORKSPACE`/
 `WEBNAV_MCP_WORKSPACE` above:
 
@@ -98,25 +97,22 @@ rather than an error or a SpaceMaker-shaped assumption.
 ## Package layout (separate repos)
 
 The servers were extracted from this repo (2026-09-30) into their own
-repositories under `~/Projects/Python/MCPs/`, one per PyPI distribution:
+repositories:
 
 - [`mcp-nav-shared`](https://github.com/illescasDaniel/mcp-nav-shared): import name `mcp_nav_shared`. No
   runtime deps; shared LSP client, symbol resolution, formatting, and
   workspace-root discovery.
 - [`codenav-mcp`](https://github.com/illescasDaniel/codenav-mcp): import name `codenav_mcp`. Depends on
   `mcp-nav-shared>=X.Y.0,<X.(Y+1)` from PyPI.
-- [`webnav-mcp`](https://github.com/illescasDaniel/webnav-mcp): import name `webnav_mcp`. Same dependency.
+- [`webnav-ts-mcp`](https://github.com/illescasDaniel/webnav-ts-mcp): the npm package used for web navigation. The older Python `webnav-mcp` is deprecated and is not configured here.
 
 SpaceMaker consumes the **published** `codenav-mcp` through `uvx` (no dependency in
-`pyproject.toml`, no workspace, no `tool.uv.sources`); `.mcp.json`/`.cursor/mcp.json` pin
-the range `>=0.2.0,<0.3`. `ty` (bundled with `codenav-mcp`) still reads the project's own
-`.venv` to resolve imports. To try an unreleased change, point `--from` at a local checkout
-(`uvx --from ~/Projects/Code/MCPs/codenav-mcp codenav-mcp`; it needs `mcp-nav-shared` from
-the same family, so use `--with-editable` for it if it is unreleased).
+`pyproject.toml`, no workspace, no `tool.uv.sources`); all three project configs pin
+`codenav-mcp==2.0.0`. `ty` reads the project's own `.venv` to resolve imports.
 
 **`webnav` is different:** it is the npm package
 [`webnav-ts-mcp`](https://www.npmjs.com/package/webnav-ts-mcp), developed in its own repo
-(`~/Projects/Code/Python/MCPs/webnav-ts-mcp`), and both host configs launch the published
+(`~/Projects/Code/Python/MCPs/webnav-ts-mcp`), and all three host configs launch the published
 version with `npx --yes webnav-ts-mcp@^0.2.0` (the Python `webnav-mcp` dependency was dropped from
 `pyproject.toml`). The first start downloads the package and its language servers
 (about 180 MB) into npm's cache; later starts reuse it. To try an unreleased change, temporarily point a
@@ -139,7 +135,7 @@ the TestPyPI check, so a squatted dependency there can't shadow the real one.
   servers pin `mcp-nav-shared>=X.Y.0,<X.(Y+1)`. A shared change a server needs
   means bumping and publishing `mcp-nav-shared` first, then raising the pin.
 - **Metadata:** each wheel ships its `LICENSE` (`license-files`) and a console
-  script (`codenav-mcp` / `webnav-mcp`, i.e. `server:main`), so end users run
+  script for codenav, so end users run
   `uvx codenav-mcp`. The READMEs become the PyPI pages, so they use absolute
   links only (relative links 404 on PyPI).
 - **Why the fresh-venv check matters:** in-repo runs hide environment bugs;
@@ -284,8 +280,8 @@ this codebase, and it avoids the error entirely.
 `_module_path`'s dotted-import derivation both work under) is generic by
 default — the whole workspace — and overridable per project via
 `CODENAV_MCP_SOURCE_ROOT`, the same override-with-default shape as
-`CODENAV_MCP_WORKSPACE`. This repo sets it to `src` in `.mcp.json`/
-`.cursor/mcp.json` to keep the candidate scan scoped and fast; a file
+`CODENAV_MCP_WORKSPACE`. This repo sets it to `src` in all three project
+MCP configs to keep the candidate scan scoped and fast; a file
 outside `SOURCE_ROOT` still works for other tools, `_module_path` just
 can't derive a dotted import path for it. Nothing SpaceMaker-specific (no
 `ports/`-directory exclusion, no `src/` literal) remains in the server
@@ -524,9 +520,9 @@ project-configurable via `WEBNAV_MCP_ROOTS` (a comma-separated list of
 itself has no SpaceMaker-specific paths. Unset, it defaults to a single
 unnamed root spanning the whole workspace (minus `node_modules`/`.git`/
 `vendor`) — a reasonable default for a project with no such split. **This
-repo** sets `WEBNAV_MCP_ROOTS` in `.mcp.json`/`.cursor/mcp.json` to index
-two roots **separately**: `src/spacemaker/adapters/inbound/web/static/`
-(production, `vendor/` skipped) and `wireframes/` (UX layout truth) — they
+repo** sets `WEBNAV_MCP_ROOTS` in all three project MCP configs to index
+`web/src/`, `src/spacemaker/adapters/inbound/web/static/`
+(production, `vendor/` skipped) and `wireframes/` (UX layout truth) separately — they
 define their own values/markup, so mixing them into one answer would be
 misleading.
 

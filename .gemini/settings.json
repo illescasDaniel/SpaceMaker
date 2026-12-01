@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "codenav-mcp": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "codenav-mcp==2.0.0",
+        "codenav-mcp"
+      ]
+    }
+  }
+}

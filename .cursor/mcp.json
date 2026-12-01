@@ -4,7 +4,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "codenav-mcp>=0.2.0,<0.3",
+        "codenav-mcp==2.0.0",
         "codenav-mcp"
       ],
       "env": {

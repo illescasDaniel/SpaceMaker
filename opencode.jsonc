@@ -1,0 +1,16 @@
+{
+  "mcp": {
+    "codenav-mcp": {
+      "type": "local",
+      "command": [
+        "uvx",
+        "--from",
+        "codenav-mcp==2.0.0",
+        "codenav-mcp"
+      ],
+      "environment": {},
+      "enabled": true,
+      "codemode": false
+    }
+  }
+}
