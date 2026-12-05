@@ -53,6 +53,10 @@ class TransferSaveBody(BaseModel):
 	file_id: str
 
 
+class TransferTextBody(BaseModel):
+	text: str
+
+
 class LibraryOpenFolderBody(BaseModel):
 	bucket: str
 

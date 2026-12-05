@@ -16,7 +16,7 @@ from spacemaker.domain.connection import ConnectionMethod
 from spacemaker.domain.gallery_batch import VideoExportEncoder
 from spacemaker.domain.jobs import JobPhase
 from spacemaker.domain.library import LibraryFolder
-from spacemaker.domain.transfer_session import TransferOrigin, TransferSessionItem
+from spacemaker.domain.transfer_session import TransferItemKind, TransferOrigin, TransferSessionItem
 from spacemaker.domain.usb_file_transfer import (
 	can_start_usb_file_transfer,
 	shows_iphone_limit_banner,
@@ -82,7 +82,7 @@ class SnapshotMixin:
 		base["wifi_upload"] = self._wifi_upload_snapshot()
 		base["receive_files_session"] = self._receive_files_snapshot()
 		base["file_share"] = self._file_share_snapshot()
-		base["transfer_files_session"] = self._transfer_files_snapshot()
+		base["transfers_session"] = self._transfers_snapshot()
 		base["documents_receive_root"] = self._documents_receive_root
 		base["documents_receive_root_display"] = display_user_path(
 			self._documents_receive_root,
@@ -190,7 +190,7 @@ class SnapshotMixin:
 			"file_count": len(self._share_entries),
 		}
 
-	def _transfer_files_snapshot(self: AppServices) -> dict[str, object]:
+	def _transfers_snapshot(self: AppServices) -> dict[str, object]:
 		from spacemaker.bootstrap.lan import lan_ip
 
 		with self._wifi_token_lock:
@@ -198,7 +198,7 @@ class SnapshotMixin:
 			kind = self._lan_session_kind
 		with self._transfer_lock:
 			items = list(self._transfer_items)
-		active = kind is LanSessionKind.TRANSFER_FILES and bool(token)
+		active = kind is LanSessionKind.TRANSFERS and bool(token)
 		if not active:
 			return {"active": False, "page_url": "", "qr_url": "", "item_count": 0, "items": []}
 		host = lan_ip()
@@ -211,9 +211,9 @@ class SnapshotMixin:
 			"items": [self._transfer_item_row(item) for item in items],
 		}
 
-	def _transfer_item_row(self: AppServices, item: TransferSessionItem) -> dict[str, str]:
+	def _transfer_item_row(self: AppServices, item: TransferSessionItem) -> dict[str, object]:
 		origin_label = "PC" if item.origin is TransferOrigin.PC else "Phone"
-		return {
+		row: dict[str, object] = {
 			"id": item.file_id,
 			"name": item.display_name,
 			"kind": item.kind.value,
@@ -221,3 +221,7 @@ class SnapshotMixin:
 			"origin_label": origin_label,
 			"download_name": item.display_name,
 		}
+		if item.kind is TransferItemKind.TEXT:
+			row["preview"] = item.text_preview or ""
+			row["truncated"] = item.text_truncated
+		return row

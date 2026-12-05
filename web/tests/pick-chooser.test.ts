@@ -6,12 +6,13 @@ const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel) Chrome/130";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari";
 const DESKTOP = "Mozilla/5.0 (X11; Linux x86_64) Firefox/130";
 
-function setup(userAgent: string) {
+function setup(userAgent: string, options?: { onMessage?: () => void }) {
 	document.body.innerHTML = `
 		<button id="btn-pick-files" aria-expanded="false">x</button>
 		<ul id="pick-menu" hidden>
 			<li><button id="btn-pick-files-item">Files</button></li>
 			<li><button id="btn-pick-folder">Folder</button></li>
+			<li><button id="btn-pick-message">Message…</button></li>
 		</ul>
 		<input type="file" id="file-input" />
 		<input type="file" id="folder-input" />
@@ -20,8 +21,9 @@ function setup(userAgent: string) {
 	const folderClick = vi.fn();
 	(document.getElementById("file-input") as HTMLInputElement).click = fileClick;
 	(document.getElementById("folder-input") as HTMLInputElement).click = folderClick;
-	initPickChooser(document, userAgent, HINTS);
+	initPickChooser(document, userAgent, HINTS, options);
 	return {
+		messageItem: document.getElementById("btn-pick-message") as HTMLButtonElement,
 		button: document.getElementById("btn-pick-files") as HTMLButtonElement,
 		menu: document.getElementById("pick-menu") as HTMLElement,
 		hint: document.getElementById("device-hint") as HTMLElement,
@@ -113,6 +115,39 @@ describe("pick chooser", () => {
 		button.click();
 		document.body.click();
 		expect(menu.hidden).toBe(true);
+	});
+
+	it("given onMessage when the Message item is picked then the menu closes and onMessage runs", () => {
+		// given
+		const onMessage = vi.fn();
+		const { button, menu, messageItem } = setup(ANDROID, { onMessage });
+		button.click();
+		// when
+		messageItem.click();
+		// then
+		expect(onMessage).toHaveBeenCalledOnce();
+		expect(menu.hidden).toBe(true);
+	});
+
+	it("given iPhone with onMessage when the button is clicked then the menu opens and Folder is hidden", () => {
+		// given
+		const { button, menu, folderItem, fileClick } = setup(IPHONE, { onMessage: vi.fn() });
+		// when
+		button.click();
+		// then
+		expect(menu.hidden).toBe(false);
+		expect(folderItem.hidden).toBe(true);
+		expect(fileClick).not.toHaveBeenCalled();
+	});
+
+	it("given iPhone without onMessage when initialised then Folder is not hidden and Choose opens files directly", () => {
+		// given
+		const { button, folderItem, fileClick } = setup(IPHONE);
+		// when
+		button.click();
+		// then
+		expect(folderItem.hidden).toBe(false);
+		expect(fileClick).toHaveBeenCalledOnce();
 	});
 
 	it("given missing elements when initialised then it does nothing and does not throw", () => {

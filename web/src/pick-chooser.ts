@@ -22,9 +22,15 @@ function byId<T extends HTMLElement>(doc: Document, id: string): T | null {
 
 /**
  * Phone upload pages: one button that opens a Files / Folder chooser (browser file inputs cannot
- * select both). iPhone keeps a single "Choose" button that opens the files input directly.
+ * select both). iPhone keeps a single "Choose" button that opens the files input directly, unless
+ * `options.onMessage` is given: then it keeps the menu (Files… and Message…) and hides Folder.
  */
-export function initPickChooser(doc: Document, userAgent: string, hints: PickChooserHints): void {
+export function initPickChooser(
+	doc: Document,
+	userAgent: string,
+	hints: PickChooserHints,
+	options?: { onMessage?: () => void },
+): void {
 	const button = byId<HTMLButtonElement>(doc, "btn-pick-files");
 	const menu = byId<HTMLElement>(doc, "pick-menu");
 	const filesItem = byId<HTMLButtonElement>(doc, "btn-pick-files-item");
@@ -36,8 +42,13 @@ export function initPickChooser(doc: Document, userAgent: string, hints: PickCho
 		return;
 	}
 	const kind = deviceKind(userAgent);
-	const single = kind === "ios";
-	button.textContent = single ? "Choose" : "Choose files or folder";
+	const onMessage = options?.onMessage;
+	const messageItem = byId<HTMLButtonElement>(doc, "btn-pick-message");
+	const single = kind === "ios" && !onMessage;
+	if (kind === "ios" && onMessage) {
+		folderItem.hidden = true;
+	}
+	button.textContent = single ? "Choose" : kind === "ios" ? "Choose" : "Choose files or folder";
 	if (hint) {
 		hint.textContent = hints[kind];
 	}
@@ -61,6 +72,12 @@ export function initPickChooser(doc: Document, userAgent: string, hints: PickCho
 		setOpen(false);
 		folderInput.click();
 	});
+	if (onMessage && messageItem) {
+		messageItem.addEventListener("click", () => {
+			setOpen(false);
+			onMessage();
+		});
+	}
 	doc.addEventListener("click", () => setOpen(false));
 	doc.addEventListener("keydown", (ev) => {
 		if (ev.key === "Escape") {

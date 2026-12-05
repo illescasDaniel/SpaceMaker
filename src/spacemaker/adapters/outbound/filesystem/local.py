@@ -78,6 +78,11 @@ class LocalFileSystem:
 	def ensure_parent_directory(self, file_path: str) -> None:
 		Path(file_path).parent.mkdir(parents=True, exist_ok=True)
 
+	def write_text_file(self, path: str, text: str) -> None:
+		target = Path(path)
+		target.parent.mkdir(parents=True, exist_ok=True)
+		target.write_bytes(text.encode("utf-8"))
+
 	def make_temp_file(self, suffix: str) -> str:
 		fd, path = tempfile.mkstemp(prefix="spacemaker-preview-", suffix=suffix)
 		os.close(fd)

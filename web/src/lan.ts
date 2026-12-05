@@ -1,9 +1,150 @@
-import { apiSend } from "./api.ts";
+import { ApiError, apiSend } from "./api.ts";
 import { errorMessage, onClick, showFormBanner } from "./dom.ts";
+import { setIconButton } from "./icon-button.ts";
 import { applyState, easyFileCountLabel } from "./shell.ts";
 import { S } from "./state.ts";
-import type { AppSnapshot, TransferSaveResult } from "./types.ts";
+import { createCopyControl } from "./transfer-copy.ts";
+import {
+	closeMessageDialog,
+	MessageSendError,
+	type MessageSendResult,
+	MSG_ENDED,
+	openMessageDialog,
+	sendErrorFor,
+	textRowParts,
+} from "./transfer-message.ts";
+import type { AppSnapshot, TransferItem, TransferSaveResult } from "./types.ts";
 import { setUrlField } from "./url-field.ts";
+
+/** Full texts already fetched with "Show full text", kept so list re-renders do not collapse them. */
+const expandedTexts = new Map<string, string>();
+
+function transfersVisible(): boolean {
+	return !!document.getElementById("view-transfers")?.classList.contains("active");
+}
+
+function showTransferNotice(message: string): void {
+	const status = document.getElementById("transfer-item-status");
+	if (status) {
+		status.textContent = message;
+	}
+}
+
+/** Browser-only pick notice: the Transfers status line while that screen is visible, else the form banner. */
+export function showPickUnavailable(message: string): void {
+	if (transfersVisible()) {
+		showTransferNotice(message);
+		return;
+	}
+	showFormBanner(message);
+}
+
+/**
+ * "Session ended" notice for the screen the user lands on: the status line while Transfers is visible, else the
+ * Home banner. Deferred one task because the state that ends the session is applied before the view switches.
+ */
+export function showSessionEndedNotice(message: string): void {
+	setTimeout(() => {
+		if (transfersVisible()) {
+			showTransferNotice(message);
+			return;
+		}
+		showFormBanner(message, "home-form-banner");
+	}, 0);
+}
+
+/** Status-line notice for a message that was already in the session. */
+export function showDuplicateNotice(message: string): void {
+	showTransferNotice(message);
+}
+
+function fetchFullText(fileId: string): Promise<string> {
+	return fetch("/api/transfer/text?file_id=" + encodeURIComponent(fileId)).then((response) => {
+		if (!response.ok) {
+			throw new Error("Could not load the full text.");
+		}
+		return response.text();
+	});
+}
+
+function buildTextRow(item: TransferItem, li: HTMLElement, name: HTMLElement, meta: HTMLElement): void {
+	li.classList.add("transfer-item-text");
+	li.style.flexWrap = "wrap";
+	const parts = textRowParts(item);
+	name.textContent = parts.name;
+	const preview = document.createElement("span");
+	preview.className = "transfer-item-preview";
+	preview.textContent = parts.preview;
+	preview.style.display = "block";
+	preview.style.whiteSpace = "pre-wrap";
+	preview.style.overflowWrap = "anywhere";
+	meta.appendChild(preview);
+}
+
+/** Show the full text under the row (once) and return the element that holds it. */
+function showFullBlock(li: HTMLElement, text: string): HTMLElement {
+	const existing = li.querySelector<HTMLElement>(".transfer-full-text");
+	if (existing) {
+		return existing;
+	}
+	const block = buildFullTextBlock(text);
+	block.classList.add("transfer-full-text");
+	li.appendChild(block);
+	return block;
+}
+
+function loadFullText(fileId: string): Promise<string> {
+	const cached = expandedTexts.get(fileId);
+	return cached !== undefined ? Promise.resolve(cached) : fetchFullText(fileId);
+}
+
+/** Copy and Show full text controls of a message row. */
+function appendTextControls(item: TransferItem, li: HTMLElement): void {
+	const preview = li.querySelector<HTMLElement>(".transfer-item-preview");
+	const control = createCopyControl({
+		fetchText: () => loadFullText(item.id),
+		showFull: (text) => {
+			if (!item.truncated) {
+				return preview;
+			}
+			expandedTexts.set(item.id, text);
+			li.querySelector(".transfer-show-full")?.remove();
+			return showFullBlock(li, text);
+		},
+	});
+	control.button.className = "btn btn-secondary transfer-copy";
+	setIconButton(control.button, "fa-copy", "Copy message");
+	li.append(control.button);
+	if (item.truncated) {
+		const more = document.createElement("button");
+		more.type = "button";
+		more.className = "btn btn-secondary transfer-show-full";
+		setIconButton(more, "fa-expand", "Show full text");
+		more.addEventListener("click", () => {
+			loadFullText(item.id)
+				.then((text) => {
+					expandedTexts.set(item.id, text);
+					more.remove();
+					showFullBlock(li, text);
+				})
+				.catch((err: unknown) => {
+					window.alert(errorMessage(err, "Could not load the full text."));
+				});
+		});
+		li.appendChild(more);
+	}
+	// The notice sits under the file name, so it never pushes the Download button sideways.
+	li.querySelector(".transfer-item-meta")?.appendChild(control.notice);
+}
+
+function buildFullTextBlock(text: string): HTMLElement {
+	const block = document.createElement("pre");
+	block.className = "transfer-item-full";
+	block.style.cssText =
+		"white-space:pre-wrap;user-select:text;overflow-wrap:anywhere;flex-basis:100%;margin:0.4rem 0 0;font:inherit;";
+	block.textContent = text;
+	return block;
+}
 
 function updateReceiveUi(next: AppSnapshot): void {
 	const session = next.receive_files_session;
@@ -138,7 +279,7 @@ function saveAllTransferItemsToDocuments(): Promise<void> {
 		});
 }
 function updateTransferUi(next: AppSnapshot): void {
-	const session = next.transfer_files_session;
+	const session = next.transfers_session;
 	const uploadQr = document.getElementById("transfer-qr");
 	const uploadWait = document.getElementById("transfer-qr-wait");
 	const list = document.getElementById("transfer-item-list");
@@ -146,6 +287,9 @@ function updateTransferUi(next: AppSnapshot): void {
 	const serverHint = document.getElementById("transfer-server-only-hint");
 	const hasDesktop = !!window.pywebview?.api;
 	const items = session?.items || [];
+	if (!session?.active) {
+		closeMessageDialog(MSG_ENDED);
+	}
 	const pageUrl = session?.page_url || "";
 	if (serverHint) {
 		serverHint.classList.toggle("panel-hidden", hasDesktop);
@@ -185,15 +329,28 @@ function updateTransferUi(next: AppSnapshot): void {
 				(item.origin_label || (item.origin === "pc" ? "PC" : "Phone"));
 			meta.appendChild(name);
 			meta.appendChild(from);
+			if (item.kind === "text") {
+				buildTextRow(item, li, name, meta);
+			}
 			const btn = document.createElement("button");
 			btn.type = "button";
 			btn.className = "btn btn-secondary transfer-dl";
-			btn.textContent = "Download";
+			setIconButton(btn, "fa-download", "Download");
 			btn.addEventListener("click", () => {
 				saveTransferItemToDocuments(item.id);
 			});
 			li.appendChild(meta);
+			if (item.kind === "text") {
+				appendTextControls(item, li);
+			}
 			li.appendChild(btn);
+			if (item.kind === "text" && item.truncated) {
+				const full = expandedTexts.get(item.id);
+				if (full !== undefined) {
+					li.querySelector(".transfer-show-full")?.remove();
+					showFullBlock(li, full);
+				}
+			}
 			list.appendChild(li);
 		});
 	}
@@ -350,7 +507,7 @@ function bindLanDesktop(): void {
 	});
 	onClick("btn-transfer-add-files", () => {
 		if (!window.pywebview?.api?.choose_files) {
-			showFormBanner("Use the desktop app to pick files.");
+			showPickUnavailable("Use the desktop app to pick files.");
 			return;
 		}
 		Promise.resolve(window.pywebview.api.choose_files(""))
@@ -364,9 +521,28 @@ function bindLanDesktop(): void {
 				showFormBanner("Could not open the file picker.");
 			});
 	});
+	function sendTransferText(text: string): Promise<MessageSendResult> {
+		return apiSend<MessageSendResult>("POST", "/api/transfer/add-text", { text: text }).catch((err: unknown) => {
+			if (err instanceof ApiError) {
+				throw sendErrorFor(err.status, err.detail);
+			}
+			throw new MessageSendError("network");
+		});
+	}
+	onClick("btn-transfer-add-message", () => {
+		openMessageDialog({
+			send: sendTransferText,
+			onClosed: (message) => {
+				if (message) {
+					showSessionEndedNotice(message);
+				}
+			},
+			onDuplicate: showDuplicateNotice,
+		});
+	});
 	onClick("btn-transfer-add-folder", () => {
 		if (!window.pywebview?.api?.choose_share_folder) {
-			showFormBanner("Use the desktop app to pick a folder.");
+			showPickUnavailable("Use the desktop app to pick a folder.");
 			return;
 		}
 		Promise.resolve(window.pywebview.api.choose_share_folder(""))

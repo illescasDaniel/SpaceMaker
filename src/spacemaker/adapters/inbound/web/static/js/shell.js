@@ -104,8 +104,8 @@ function moduleToViewId(module) {
 			return "receive-files";
 		case "send_files":
 			return "send-files";
-		case "transfer_files":
-			return "transfer-files";
+		case "transfers":
+			return "transfers";
 		default:
 			return "home";
 	}
@@ -124,7 +124,7 @@ function isMainHubView(resolved) {
 		resolved === "usb-file-transfer" ||
 		resolved === "receive-files" ||
 		resolved === "send-files" ||
-		resolved === "transfer-files"
+		resolved === "transfers"
 	);
 }
 function enterModule(moduleId) {

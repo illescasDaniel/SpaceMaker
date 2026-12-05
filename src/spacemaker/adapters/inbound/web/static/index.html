@@ -128,7 +128,7 @@
 					</svg>
 					<span class="module-tile-title">Send files</span>
 				</button>
-				<button type="button" class="module-tile" data-module="transfer_files">
+				<button type="button" class="module-tile" data-module="transfers">
 					<svg class="module-tile-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
 						<rect x="10" y="8" width="12" height="20" rx="2"/>
 						<rect x="26" y="18" width="12" height="20" rx="2"/>
@@ -136,7 +136,7 @@
 						<path d="M13 36h6M29 10h6"/>
 						<path d="M22 24h4"/>
 					</svg>
-					<span class="module-tile-title">Transfer files</span>
+					<span class="module-tile-title">Transfers</span>
 				</button>
 			</div>
 		</div>
@@ -554,11 +554,11 @@
 		</div>
 	</section>
 
-	<section id="view-transfer-files" class="screen" aria-label="Transfer files">
+	<section id="view-transfers" class="screen" aria-label="Transfers">
 		<nav class="module-breadcrumbs" aria-label="You are here">
 			<button type="button" class="breadcrumb-home">Home</button>
 			<span class="breadcrumb-sep" aria-hidden="true">/</span>
-			<span class="breadcrumb-current" aria-current="page">Transfer files</span>
+			<span class="breadcrumb-current" aria-current="page">Transfers</span>
 		</nav>
 		<div class="easy-screen">
 			<div class="qr-with-info">
@@ -571,7 +571,7 @@
 			<div class="info-panel" id="transfer-qr-info-panel" aria-hidden="true">
 				<p style="margin: 0;">If you cannot scan the QR code, open this URL in your phone&apos;s browser (same Wi‑Fi):</p>
 				<div class="url-field">
-					<input type="text" readonly id="transfer-qr-url" aria-label="Transfer files page URL" value="">
+					<input type="text" readonly id="transfer-qr-url" aria-label="Transfers page URL" value="">
 					<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"/></svg><span class="copied-text" aria-hidden="true">Copied</span></button>
 						<span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
 				</div>
@@ -586,11 +586,12 @@
 				<div class="add-menu-wrap">
 					<button type="button" class="btn btn-add-more" id="btn-transfer-add" aria-expanded="false">
 						<span class="add-more-plus" aria-hidden="true">+</span>
-						<span>Add <span class="add-more-sub">(files or folders)</span></span>
+						<span>Add</span>
 					</button>
 					<ul class="add-menu" hidden>
-						<li><button type="button" id="btn-transfer-add-files">Files…<span class="add-menu-sub">Pick one or more files</span></button></li>
-						<li><button type="button" id="btn-transfer-add-folder">Folder…<span class="add-menu-sub">Pick a folder (sent as a zip)</span></button></li>
+						<li><button type="button" id="btn-transfer-add-files">Files<span class="add-menu-sub">Pick one or more files</span></button></li>
+						<li><button type="button" id="btn-transfer-add-folder">Folder<span class="add-menu-sub">Pick a folder (sent as a zip)</span></button></li>
+						<li><button type="button" id="btn-transfer-add-message">Message<span class="add-menu-sub">Write a short text to share</span></button></li>
 					</ul>
 				</div>
 			</div>

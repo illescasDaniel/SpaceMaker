@@ -39,6 +39,7 @@ class FakeFileSystem:
 	dirs: set[str] = field(default_factory=set)
 	identical_pairs: set[frozenset[str]] = field(default_factory=set)
 	temp_files_created: list[str] = field(default_factory=list)
+	texts: dict[str, str] = field(default_factory=dict)
 
 	def make_temp_file(self, suffix: str) -> str:
 		self.temp_files_created.append(f"fake-temp/preview-{len(self.temp_files_created)}{suffix}")
@@ -68,10 +69,17 @@ class FakeFileSystem:
 	def files_have_same_content(self, first: str, second: str) -> bool:
 		return frozenset({first, second}) in self.identical_pairs
 
+	def write_text_file(self, path: str, text: str) -> None:
+		self.ensure_parent_directory(path)
+		self.texts[path] = text
+		self.files[path] = len(text.encode("utf-8"))
+
 	def copy_file(self, source: str, destination: str) -> None:
 		self.ensure_parent_directory(destination)
 		if source in self.files:
 			self.files[destination] = self.files[source]
+			if source in self.texts:
+				self.texts[destination] = self.texts[source]
 			return
 		src = Path(source)
 		if src.is_file():

@@ -60,6 +60,7 @@ from spacemaker.application.transfer_session import (
 	SaveTransferItemToDocuments,
 	StageTransferItem,
 )
+from spacemaker.application.transfer_text import StageTextMessage
 from spacemaker.application.transfer_usb_files import TransferUsbFiles
 from spacemaker.application.trash_gallery_items import TrashGalleryItems
 from spacemaker.bootstrap.bundled_tools import (
@@ -201,6 +202,7 @@ class AppServices(SnapshotMixin, LanSessionMixin, JobsMixin, UsbBrowseMixin):
 		self.receive_documents = ReceiveUploadedDocuments(self.filesystem)
 		self.content_hasher = Sha256ContentHasher()
 		self.stage_transfer = StageTransferItem(self.filesystem, self.content_hasher)
+		self.stage_text_message = StageTextMessage(self.filesystem, self.content_hasher, self.stage_transfer)
 		self.save_transfer_to_documents = SaveTransferItemToDocuments(self.filesystem)
 		self._documents_receive_root = default_documents_receive_root()
 		# Batch zips never survive an app restart (spec: gallery-batch).

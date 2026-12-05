@@ -111,7 +111,12 @@ uv run task checks
 uv run task checks -- --fix
 npm ci && npm run check   # Biome + tsc + vitest for wireframes / static JS / web/src
 npm run test:web          # JS unit tests only (vitest + jsdom, web/tests/*.test.ts)
+npm run test:ui           # desktop UI in Chromium (Playwright), backend mocked in the browser; rebuilds static JS first
 ```
+
+UI tests live in `web/e2e/`. `mock-backend.ts` serves the real `static/` files from disk and answers
+`/api` and `/ws` from fixtures, so no Python server runs. A call with no fixture fails the test. They are
+not part of `npm run check` yet. They need Playwright's Chromium (`npx playwright install chromium`).
 
 Python: **ruff** (lint + format, tabs), **ty** (types), **pytest**. Web:
 **Biome** + `tsc` + **vitest** (jsdom). JS tests live in `web/tests/`, import the

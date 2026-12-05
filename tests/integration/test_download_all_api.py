@@ -33,7 +33,7 @@ def _transfer_app(tmp_path, monkeypatch, names=("a.txt", "b.txt")):
 	app = create_app()
 	services = app.state.services
 	services._documents_receive_root = str(tmp_path / "Documents" / "SpaceMaker")
-	services.enter_module(AppModule.TRANSFER_FILES)
+	services.enter_module(AppModule.TRANSFERS)
 	for index, name in enumerate(names):
 		temp = tmp_path / "in" / str(index) / name
 		temp.parent.mkdir(parents=True, exist_ok=True)

@@ -44,7 +44,7 @@ export type AppModuleId =
 	| "usb_file_transfer"
 	| "receive_files"
 	| "send_files"
-	| "transfer_files";
+	| "transfers";
 
 export type ViewId =
 	| "home"
@@ -54,7 +54,7 @@ export type ViewId =
 	| "device-picker"
 	| "receive-files"
 	| "send-files"
-	| "transfer-files"
+	| "transfers"
 	| "gallery"
 	| "gallery-item"
 	| "settings"
@@ -179,15 +179,19 @@ export interface DevicePickerOptions {
 	onAdd: (items: DevicePickedItem[]) => void;
 }
 
-/** One row of `transfer_files_session.items` (`spacemaker.bootstrap.services.snapshots`'s
+/** One row of `transfers_session.items` (`spacemaker.bootstrap.services.snapshots`'s
  * `_transfer_item_row`, mirrors `spacemaker.domain.transfer_session.TransferItemKind` / `TransferOrigin`). */
 export interface TransferItem {
 	id: string;
 	name: string;
-	kind: "file" | "folder_zip";
+	kind: "file" | "folder_zip" | "text";
 	origin: "pc" | "phone";
 	origin_label: string;
 	download_name: string;
+	/** Text rows only: the server-cut preview (at most 200 characters), shown as given. */
+	preview?: string;
+	/** Text rows only: true when the preview is shorter than the full text. */
+	truncated?: boolean;
 }
 
 /** Response of `POST /api/transfer/save` (`lan_sessions.py`'s `save_transfer_item_to_documents`). */
@@ -197,9 +201,9 @@ export interface TransferSaveResult {
 	saved_path_display: string;
 }
 
-/** Shape shared by the receive-files / send-files / transfer-files LAN session snapshots
+/** Shape shared by the receive-files / send-files / transfers LAN session snapshots
  * (`spacemaker.bootstrap.services.snapshots`'s `_receive_files_snapshot` / `_file_share_snapshot` /
- * `_transfer_files_snapshot`); each call site only sets the fields relevant to that session kind. */
+ * `_transfers_snapshot`); each call site only sets the fields relevant to that session kind. */
 export interface LanSessionSnapshot {
 	active: boolean;
 	page_url?: string;
@@ -296,7 +300,7 @@ export interface AppSnapshot {
 	wifi_upload?: WifiUploadSnapshot;
 	receive_files_session?: LanSessionSnapshot;
 	file_share?: LanSessionSnapshot;
-	transfer_files_session?: LanSessionSnapshot;
+	transfers_session?: LanSessionSnapshot;
 	documents_receive_root?: string;
 	documents_receive_root_display?: string;
 	documents_receive_file_count?: number;

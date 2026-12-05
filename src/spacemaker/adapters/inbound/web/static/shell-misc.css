@@ -121,11 +121,35 @@
 			color: var(--muted);
 		}
 
-		.transfer-dl {
+		.transfer-dl,
+		.transfer-item .transfer-copy,
+		.transfer-item .transfer-show-full {
 			margin-top: 0;
 			flex-shrink: 0;
 			padding: 0.35rem 0.65rem;
 			font-size: 0.82rem;
+		}
+
+		/* Icon-only row buttons: same square size, the glyph carries the meaning (label in aria-label and title). */
+		.transfer-item .icon-btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 2.1rem;
+			height: 2.1rem;
+			padding: 0;
+			font-size: 0.95rem;
+		}
+
+		/* Copy notice: one reserved line under the name, so showing "Copied." never grows the row. */
+		.transfer-item-meta > [role="status"] {
+			min-height: 1.2em;
+			font-size: 0.75rem;
+			line-height: 1.2;
+			color: var(--muted);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 
 		.tip {

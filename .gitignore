@@ -27,3 +27,6 @@ tools/*
 
 # macOS
 .DS_Store
+
+# Playwright UI test output
+test-results/

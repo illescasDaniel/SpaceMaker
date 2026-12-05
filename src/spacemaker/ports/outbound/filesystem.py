@@ -35,6 +35,10 @@ class FileSystemPort(Protocol):
 
 	def library_path(self, library_root: str, folder: LibraryFolder, relative: str) -> str: ...
 
+	def write_text_file(self, path: str, text: str) -> None:
+		"""Write UTF-8 text (no BOM), creating parent directories."""
+		...
+
 	def make_temp_file(self, suffix: str) -> str:
 		"""Create an empty temp file (outside the library) and return its path; the caller deletes it
 		with ``delete_file`` (device previews: every outcome).

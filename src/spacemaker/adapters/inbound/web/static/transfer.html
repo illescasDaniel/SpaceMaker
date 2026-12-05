@@ -4,9 +4,11 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<link rel="icon" href="/favicon.ico" sizes="32x32">
-	<title>SpaceMaker — Transfer files</title>
+	<title>SpaceMaker — Transfers</title>
 	<script type="module" src="/static/js/auth-guard.js"></script>
 	<link rel="stylesheet" href="/static/theme.css">
+	<link rel="stylesheet" href="/static/vendor/fontawesome/css/fontawesome.min.css">
+	<link rel="stylesheet" href="/static/vendor/fontawesome/css/solid.min.css">
 	<style>
 		* { box-sizing: border-box; }
 		body {
@@ -91,11 +93,17 @@
 			transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 		}
 		.btn-dl:active { transform: scale(0.95); }
+		.text-block { flex-basis: 100%; margin: 0.4rem 0 0; font: inherit; font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+		.btn-mini { font: inherit; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.55rem; cursor: pointer; background: var(--surface2); color: var(--text); flex-shrink: 0; }
+		.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; padding: 0; font-size: 0.95rem; }
+		.file-row.text-row { flex-wrap: wrap; }
+		.text-preview { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 400; }
 		.empty { color: var(--muted); font-size: 0.9rem; padding: 1rem; text-align: center; }
 		.hidden { display: none; }
 		#file-input, #folder-input { display: none; }
 		.pick-menu { list-style: none; margin: 0.4rem 0 0; padding: 0.25rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 		.pick-menu[hidden] { display: none; }
+		.pick-menu button[hidden] { display: none; }
 		.pick-menu button { display: block; width: 100%; padding: 0.7rem 0.8rem; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 		.pick-menu button:hover, .pick-menu button:focus-visible { background: var(--surface2); outline: none; }
 	</style>
@@ -104,7 +112,7 @@
 	<div class="page">
 		<p class="logo">Space<span>Maker</span></p>
 		<p class="sub">Upload and download in this shared session.</p>
-		<p class="ephemeral">Everything here is temporary — when the PC closes Transfer files, these files are deleted.</p>
+		<p class="ephemeral">Everything here is temporary — when the PC closes Transfers, these files are deleted.</p>
 		<p class="sent-count" id="item-count" hidden></p>
 		<div id="panel-ended" class="card hidden">
 			<p class="empty">This transfer session has ended. Scan the QR code again on your PC.</p>
@@ -116,6 +124,7 @@
 				<ul class="pick-menu" id="pick-menu" hidden>
 					<li><button type="button" id="btn-pick-files-item">Files</button></li>
 					<li><button type="button" id="btn-pick-folder">Folder</button></li>
+					<li><button type="button" id="btn-pick-message">Message</button></li>
 				</ul>
 				<input type="file" id="file-input" multiple />
 				<input type="file" id="folder-input" webkitdirectory directory multiple />
@@ -170,7 +179,25 @@
 			return "from Phone";
 		}
 
+		// Message rows (preview, Copy, Show full text) come from /static/js/transfer-phone.js; the next poll
+		// redraws them if that module had not loaded yet.
+		function renderTextRow(row, block, name, file, btn) {
+			if (window.transferPhone) {
+				window.transferPhone.renderTextRow(row, block, file, btn, token);
+			}
+		}
+
+		var lastFiles = null;
+
+		// The module script loads after this one: redraw rows that were drawn without message controls.
+		window.addEventListener("transferphone-ready", function () {
+			if (lastFiles) {
+				renderFiles(lastFiles);
+			}
+		});
+
 		function renderFiles(files) {
+			lastFiles = files;
 			var list = document.getElementById("panel-list");
 			var countEl = document.getElementById("item-count");
 			if (!list) {
@@ -202,12 +229,18 @@
 				block.appendChild(name);
 				block.appendChild(from);
 				var btn = document.createElement("a");
-				btn.className = "btn-dl";
 				btn.href = downloadUrl(file.id);
-				btn.textContent = "Download";
+				// Icon-only, same as the desktop list (web/src/icon-button.ts); this inline script cannot import it.
+				btn.className = "btn-dl icon-btn";
+				btn.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i>';
+				btn.setAttribute("aria-label", "Download");
+				btn.title = "Download";
 				btn.setAttribute("download", file.download_name || file.name || "");
 				row.appendChild(block);
 				row.appendChild(btn);
+				if (file.kind === "text") {
+					renderTextRow(row, block, name, file, btn);
+				}
 				list.appendChild(row);
 			});
 		}
@@ -312,13 +345,68 @@
 	})();
 	</script>
 	<script type="module">
+		import "/static/js/transfer-phone.js";
 		import { initPickChooser } from "/static/js/pick-chooser.js";
+		import { MessageSendError, openMessageDialog, sendErrorFor } from "/static/js/transfer-message.js";
 
-		initPickChooser(document, navigator.userAgent, {
-			ios: "Tap Choose, then pick from Photos or Files. Folders upload as a zip when supported.",
-			android: "On Android: folders upload as a zip. Or choose files one batch at a time.",
-			other: "Pick files or a folder from this device. Folders upload as a zip.",
-		});
+		var token = new URLSearchParams(window.location.search).get("t") || "";
+
+		function sendMessage(text) {
+			return fetch("/api/transfer/text?t=" + encodeURIComponent(token), {
+				method: "POST",
+				headers: { Accept: "application/json", "Content-Type": "application/json" },
+				body: JSON.stringify({ text: text }),
+			}).then(
+				function (response) {
+					return response
+						.json()
+						.catch(function () { return {}; })
+						.then(function (body) {
+							if (!response.ok) {
+								throw sendErrorFor(response.status, body.detail);
+							}
+							return body;
+						});
+				},
+				function () {
+					throw new MessageSendError("network");
+				},
+			);
+		}
+
+		function showEndedPanel(message) {
+			document.getElementById("panel-ended").classList.remove("hidden");
+			document.getElementById("panel-main").classList.add("hidden");
+			var note = document.querySelector("#panel-ended .empty");
+			if (note && message) {
+				note.textContent = message + " Scan the QR code again on your PC.";
+			}
+		}
+
+		initPickChooser(
+			document,
+			navigator.userAgent,
+			{
+				ios: "Tap Choose, then pick from Photos or Files, or write a message. Folders upload as a zip when supported.",
+				android: "On Android: folders upload as a zip. Or choose files one batch at a time.",
+				other: "Pick files or a folder from this device. Folders upload as a zip.",
+			},
+			{
+				onMessage: function () {
+					openMessageDialog({
+						send: sendMessage,
+						onClosed: showEndedPanel,
+						onDuplicate: function (message) {
+							var count = document.getElementById("item-count");
+							if (count) {
+								count.hidden = false;
+								count.textContent = message;
+							}
+						},
+					});
+				},
+			},
+		);
 	</script>
 </body>
 </html>

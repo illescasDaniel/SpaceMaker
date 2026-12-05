@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Transfers and messages · SDD</title>
+<style>
+/* Tokens. Light by default; dark follows the system. Colour never carries meaning alone: every colour has a text label. */
+:root{color-scheme:light;--ink:#172b3a;--muted:#405766;--line:#b8c8ce;--accent:#126451;--paper:#fff;--wash:#edf4f3;--page:#f4f7f8;--link:#075a80;--focus:#a34b00;
+--c-teal:#14b8a6;--c-vio:#8b5cf6;--c-pink:#ec4899;--c-amb:#f59e0b;--c-grn:#22c55e;--c-blue:#3b82f6;--c-fail:#f43f5e}
+@media screen and (prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#e4edf1;--muted:#a7bbc5;--line:#34505c;--accent:#4fe0b6;--paper:#16232b;--wash:#1b2d36;--page:#0d171c;--link:#84cff5;--focus:#ffb36b}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+a{color:var(--link)}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+header,main,footer{max-width:68rem;margin:auto;padding:1.5rem}header{padding-top:2.5rem}
+h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.1;margin:.5rem 0 1rem;background:linear-gradient(90deg,color-mix(in srgb,var(--c-teal) 55%,var(--ink)),var(--c-vio) 55%,var(--c-pink));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+h2{line-height:1.25;color:color-mix(in srgb,var(--sc,var(--c-teal)) 60%,var(--ink))}p,li{max-width:75ch}code{overflow-wrap:anywhere}
+.badge{display:inline-block;border:1px solid var(--c-teal);background:color-mix(in srgb,var(--c-teal) 18%,transparent);color:color-mix(in srgb,var(--c-teal) 35%,var(--ink));border-radius:2rem;padding:.2rem .7rem;font-size:.9rem;font-weight:650}
+.note{border-left:4px solid var(--c-teal);padding:.7rem 1rem;background:color-mix(in srgb,var(--c-teal) 10%,transparent)}
+section{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--sc,var(--c-teal));border-radius:.75rem;padding:clamp(1rem,3vw,2rem);margin-bottom:1.2rem;scroll-margin-top:1rem}
+.gate{border-left-color:var(--c-amb)}.src,.hdr{font-size:.85rem;opacity:.8;margin:.3rem 0}
+.rep{margin:2rem 0 1rem;padding-bottom:.3rem;border-bottom:3px solid var(--c-teal)}
+nav.sub{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1rem}nav.sub a{text-decoration:none;font-weight:600;padding:.15rem .6rem;border-radius:2rem;background:color-mix(in srgb,var(--c-blue) 14%,transparent)}
+/* Tabs: without JavaScript every panel stays visible. */
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.5rem}
+.tabs button{font:inherit;font-weight:700;cursor:pointer;padding:.5rem 1rem;border-radius:.6rem .6rem 0 0;border:2px solid var(--line);border-bottom:0;background:color-mix(in srgb,var(--c-blue) 8%,var(--paper));color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--paper);border-color:var(--c-teal);box-shadow:inset 0 4px 0 var(--c-teal)}
+.st{font-size:.72rem;font-weight:650;padding:.05rem .5rem;border-radius:2rem;margin-left:.3rem;border:1.5px solid var(--cc)}
+.st.ok{--cc:var(--c-grn);background:color-mix(in srgb,var(--c-grn) 16%,transparent)}.st.wait{--cc:var(--c-amb);background:color-mix(in srgb,var(--c-amb) 18%,transparent)}.st.todo{--cc:var(--c-vio);border-style:dashed}
+/* Chips: text label plus colour and line style. */
+.chip{display:inline-block;font-size:.8rem;font-weight:650;padding:.05rem .6rem;border-radius:2rem;border:1.5px solid var(--cc);background:color-mix(in srgb,var(--cc) 16%,transparent);margin:0 .4rem .3rem 0}
+.chip.chg{--cc:var(--c-amb)}.chip.ex{--cc:var(--c-blue)}.chip.new{--cc:var(--c-grn)}.chip.def{--cc:var(--c-vio);border-style:dashed}.chip.fail{--cc:var(--c-fail);border-style:dashed}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:.95rem}th,td{padding:.6rem;border-bottom:1px solid var(--line);vertical-align:top;min-width:6rem}
+thead th{border-bottom:2px solid color-mix(in srgb,var(--sc,var(--c-teal)) 60%,transparent)}caption{text-align:left;font-weight:650;padding:.5rem 0}
+details{border-top:1px solid var(--line);padding:.6rem 0}summary{cursor:pointer;font-weight:650}pre{overflow:auto;white-space:pre-wrap;background:color-mix(in srgb,var(--c-teal) 6%,var(--paper));padding:1rem;border-radius:.4rem}
+.gwt{border-left:4px solid var(--c-vio);padding-left:.8rem;margin:.4rem 0;border-top:0}
+label{display:block;font-weight:650}select{font:inherit;padding:.5rem;max-width:100%;margin:.5rem 0}.sim{border:1px solid var(--c-vio);background:color-mix(in srgb,var(--c-vio) 8%,transparent);padding:.8rem 1rem;border-radius:.4rem}.simnote{font-size:.85rem;opacity:.8}
+.hero{border:1px solid var(--line,#8884);border-radius:.6rem;padding:.6rem .8rem;margin:.6rem 0}.hero figcaption,.hero .cap{font-weight:650;font-size:.85em;margin:0 0 .3rem}
+/* Diagrams */
+.dg{display:block;width:100%;color:var(--ink);max-width:none}.dg .t{font-size:11px;fill:currentColor}.dg .h{font-size:12px;font-weight:650;fill:currentColor}.dg .tag{font-size:10px;font-weight:700;fill:currentColor}.dg .f{font-size:11px;font-weight:700;fill:color-mix(in srgb,var(--c-fail) 70%,var(--ink))}
+.dg .hd{fill:color-mix(in srgb,var(--c-teal) 22%,var(--paper));stroke:var(--c-teal);stroke-width:2}.dg .fr{fill:color-mix(in srgb,var(--c-fail) 7%,transparent);stroke:var(--c-fail);stroke-width:1.5;stroke-dasharray:6 3}
+.dg .n{fill:var(--paper);stroke:currentColor;stroke-width:1.5}.dg .n.ex{fill:color-mix(in srgb,var(--c-blue) 14%,var(--paper));stroke:var(--c-blue)}.dg .n.chg{fill:color-mix(in srgb,var(--c-amb) 20%,var(--paper));stroke:var(--c-amb);stroke-width:3.5}
+.dg .n.new{fill:color-mix(in srgb,var(--c-grn) 16%,var(--paper));stroke:var(--c-grn);stroke-width:2}.dg .n.def{fill:color-mix(in srgb,var(--c-vio) 12%,var(--paper));stroke:var(--c-vio);stroke-width:2;stroke-dasharray:5 3}
+@media(max-width:38rem){header,main,footer{padding:1rem}}
+@media print{body{background:#fff;color:#000;font-size:10pt}.tabs,nav.sub{display:none}.tabpanel[hidden]{display:block!important}section{break-inside:avoid}details>*{display:block!important}details::details-content{content-visibility:visible;display:block}h1{color:#000;background:none}}
+@media (max-width:600px){table.cards,table.cards tbody,table.cards tr,table.cards td,table.cards th{display:block;min-width:0}table.cards caption{display:block}table.cards thead{position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden}table.cards tr{border:1px solid var(--line,#8884);border-radius:6px;margin:6px 0;padding:4px 8px}table.cards td,table.cards th{border-bottom:0;padding:.15rem 0;overflow-wrap:anywhere}table.cards td::before{content:attr(data-label) ": ";font-weight:650}table.cards th[scope=row]{font-size:1.05em}}
+@media (max-width:600px){.dg{min-width:34rem}}
+</style>
+<!-- Compact copy of the look for inline chat rendering. Inert in the page (media "not all"); scripts/inline_view.py enables it. Uses the host theme variables when present. -->
+<style data-inline media="not all">
+:root{--teal:#14b8a6;--vio:#8b5cf6;--amb:#f59e0b;--grn:#22c55e;--blue:#3b82f6;--fail:#f43f5e;--c-teal:var(--teal);--c-vio:var(--vio);--c-pink:#ec4899;--c-amb:var(--amb);--c-grn:var(--grn);--c-blue:var(--blue);--c-fail:var(--fail)}
+html,body{background:transparent;color:var(--foreground,inherit);font:14px/1.5 var(--font-sans,system-ui);margin:0}*{box-sizing:border-box}code,pre{font-family:var(--font-mono,monospace);font-size:12px}
+pre{white-space:pre-wrap;background:var(--code-background,transparent);border:1px solid var(--border,#8884);border-radius:6px;padding:8px}
+section{border:1px solid var(--border,#8884);border-left:5px solid var(--sc,var(--c-teal));border-radius:8px;padding:6px 14px;margin:8px 0;background:var(--card,transparent)}
+h2{font-size:15px;margin:6px 0;color:color-mix(in srgb,var(--sc,var(--c-teal)) 65%,var(--foreground,currentColor))}h3{font-size:13px;margin:8px 0 4px}
+.chip{display:inline-block;font-size:11px;font-weight:650;padding:0 8px;border-radius:99px;border:1.5px solid var(--cc);background:color-mix(in srgb,var(--cc) 15%,transparent);margin:0 4px 3px 0}
+.chg{--cc:var(--amb)}.ex{--cc:var(--blue)}.new{--cc:var(--grn)}.def{--cc:var(--vio);border-style:dashed}.fail{--cc:var(--fail);border-style:dashed}
+table{border-collapse:collapse;width:100%;font-size:12.5px}td,th{padding:4px 6px;border-bottom:1px solid var(--border,#8884);text-align:left;vertical-align:top}caption{text-align:left;font-weight:650}
+.gate{border-left-color:var(--amb)}.src,.hdr{font-size:12px;opacity:.8;margin:3px 0}.badge{display:inline-block;border:1px solid var(--teal);border-radius:99px;padding:0 8px;font-size:12px;font-weight:650}
+.hero{border:1px solid var(--border,#8884);border-radius:6px;padding:6px 10px;margin:6px 0}.hero .cap{font-weight:650;font-size:12px;margin:0 0 4px}.scroll{overflow:auto}details{margin:3px 0}summary{cursor:pointer;font-weight:650}.gwt{border-left:3px solid var(--vio);padding-left:8px}.big>summary{font-size:14px;padding:6px 0}
+.note{border-left:4px solid var(--teal);padding:4px 10px;background:color-mix(in srgb,var(--teal) 10%,transparent)}.simnote{font-size:12px;opacity:.75}
+.dg{display:block;color:var(--foreground,inherit);max-width:100%}.dg .t{font-size:11px;fill:currentColor}.dg .h{font-size:12px;font-weight:650;fill:currentColor}.dg .tag{font-size:10px;font-weight:700;fill:currentColor}.dg .f{font-size:11px;font-weight:700;fill:var(--fail)}
+.dg .hd{fill:color-mix(in srgb,var(--teal) 22%,transparent);stroke:var(--teal);stroke-width:2}.dg .fr{fill:color-mix(in srgb,var(--fail) 7%,transparent);stroke:var(--fail);stroke-width:1.5;stroke-dasharray:6 3}
+.dg .n{fill:var(--card,transparent);stroke:currentColor;stroke-width:1.5}.dg .n.ex{fill:color-mix(in srgb,var(--blue) 14%,transparent);stroke:var(--blue)}.dg .n.chg{fill:color-mix(in srgb,var(--amb) 20%,transparent);stroke:var(--amb);stroke-width:3}
+.dg .n.new{fill:color-mix(in srgb,var(--grn) 16%,transparent);stroke:var(--grn);stroke-width:2}.dg .n.def{fill:color-mix(in srgb,var(--vio) 12%,transparent);stroke:var(--vio);stroke-width:2;stroke-dasharray:5 3}
+@media (max-width:600px){table.cards,table.cards tbody,table.cards tr,table.cards td,table.cards th{display:block;min-width:0}table.cards caption{display:block}table.cards thead{position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden}table.cards tr{border:1px solid var(--line,#8884);border-radius:6px;margin:6px 0;padding:4px 8px}table.cards td,table.cards th{border-bottom:0;padding:.15rem 0;overflow-wrap:anywhere}table.cards td::before{content:attr(data-label) ": ";font-weight:650}table.cards th[scope=row]{font-size:1.05em}}
+@media (max-width:600px){.dg{min-width:34rem}}
+</style>
+</style>
+</head>
+<body>
+<header>
+<span class="badge">Revision 2: build in progress</span>
+<h1>Transfers: rename and messages</h1>
+<p>Rename “Transfer files” to “Transfers”, and let people share a text message from the desktop and from a phone that scans the QR code.</p>
+<p class="note"><strong>Review only.</strong> Every control is a Simulation; nothing is sent. Approval happens in chat, never on this page.</p>
+<div class="tabs" role="tablist" aria-label="Phases">
+<button role="tab" id="t-design" aria-controls="p-design" aria-selected="true" data-p="design">Design <span class="st ok">approved</span></button>
+<button role="tab" id="t-spec" aria-controls="p-spec" aria-selected="false" tabindex="-1" data-p="spec">Spec <span class="st ok">approved</span></button>
+<button role="tab" id="t-arch" aria-controls="p-arch" aria-selected="false" tabindex="-1" data-p="arch">Architecture <span class="st ok">approved</span></button>
+<button role="tab" id="t-build" aria-controls="p-build" aria-selected="false" tabindex="-1" data-p="build">Build <span class="st wait">in progress</span></button>
+<button role="tab" id="t-verify" aria-controls="p-verify" aria-selected="false" tabindex="-1" data-p="verify">Verify <span class="st todo">not started</span></button>
+<button role="tab" id="t-appr" aria-controls="p-appr" aria-selected="false" tabindex="-1" data-p="appr">Approvals <span class="st wait">3 of 3 gates</span></button>
+</div>
+</header>
+<main>
+<div role="tabpanel" id="p-design" aria-labelledby="t-design" class="tabpanel">
+<nav class="sub skip-inline" aria-label="Design sections"><a href="#d-glance">At a glance</a><a href="#d-flow">Flow</a><a href="#d-paths">Walk through</a><a href="#d-fail">Failures</a><a href="#d-dec">Decisions</a><a href="#d-scope">Scope and questions</a><a href="#d-checks">Checks</a></nav>
+<section id="d-glance" aria-labelledby="d-glance-t" style="--sc:var(--c-teal)"><h2 id="d-glance-t">At a glance</h2>
+<p>The Transfers screen (today “Transfer files”) gets a third item in the Add chooser: <strong>Message</strong>. It opens a multiline text box. Send adds the text to the same session list as the files, so the PC and every joined phone can read it, copy it, download it as a .txt file, or save it to Documents.</p>
+<p><span class="chip new">changed: Transfers name</span> <span class="chip new">new: Message item</span> <span class="chip fail">F1 empty</span> <span class="chip fail">F3 session ended</span> <span class="chip fail">F4 duplicate</span> <span class="chip fail">F5 offline</span> <span class="chip fail">F6 bad characters</span></p>
+<div class="hero"><p class="cap">Add menu on Transfers (compact mock)</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;max-width:640px;">
+<div style="border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:10px;padding:.75rem;">
+<button type="button" style="border:1px solid currentColor;border-radius:999px;background:none;padding:.35rem .9rem;color:inherit;">+ Add</button>
+<ul style="list-style:none;margin:.5rem 0 0;padding:.25rem 0;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:8px;">
+<li style="padding:.4rem .75rem;">Files</li><li style="padding:.4rem .75rem;">Folder</li>
+<li style="padding:.4rem .75rem;font-weight:700;">Message <span class="chip new">new</span></li></ul></div>
+<div style="border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:10px;padding:.75rem;">
+<p style="margin:0 0 .4rem;"><strong>New message</strong></p>
+<div style="min-height:72px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:8px;padding:.5rem;opacity:.6;">Type or paste text</div>
+
+<p style="margin:0;text-align:right;"><button type="button" style="background:none;border:0;color:inherit;">Cancel</button> <button type="button" style="border:1px solid currentColor;border-radius:999px;background:none;padding:.3rem .8rem;color:inherit;">Send</button></p></div>
+</div>
+<p class="note">Text equivalent: the Add button opens a chooser with Files, Folder and a new Message item. Message opens a dialog with a multiline text box, and Cancel and Send buttons.</p></div>
+<ul>
+<li><strong>Rename:</strong> the home tile, screen title, browser titles and the phone notice say “Transfers”.</li>
+<li><strong>Add chooser:</strong> Files and Folder stay. Message is added on Transfers only; Send files is unchanged.</li>
+<li><strong>Not verified:</strong> nothing is built or run yet; the mock and the walkthrough are static.</li>
+</ul>
+<details class="questions"><summary>Answered in chat (Q1–Q7)</summary><p> Q1 rename visible names and internal ids; Q2 message text shown inline (preview, full text on open), Download kept; Q3 selectable text with a Select all button, no clipboard API; Q4 iOS gets a Files… / Message… chooser, Folder… stays hidden; Q5 no length limit; Q6 option A, a 200-character preview in the list and the full text on open; Q7 Message works in browser-only mode.</p></details>
+<p class="note"><strong>Revision 2 (requested in chat, 2026-12-02):</strong> the Add button label is “Add”; menu items have no ellipsis; message rows show a preview and a Copy button on the PC and on phones. See the Design tab, section Revision 2.</p>
+<p class="note gate">Design approved 2026-12-02 (see Approvals).</p>
+<p class="skip-inline"><a href="#d-flow">Detailed report ↓</a></p></section>
+<h2 class="rep">Detailed report</h2>
+<section id="d-flow" aria-labelledby="d-flow-t" style="--sc:var(--c-blue)"><h2 id="d-flow-t">Main path and failures</h2>
+<p>The message follows the same path as a file: text is validated, saved as a staged file, and listed. Only the validation and the text read path are new.</p><div class="scroll" tabindex="0" role="region" aria-label="Scrollable diagram"><svg class="dg" viewBox="0 0 720 250" role="img" aria-labelledby="ms-t ms-d" style="min-width:560px;width:100%;height:auto;">
+<title id="ms-t">Sending a message</title>
+<desc id="ms-d">The sender posts the text to the text API. The API rejects empty text (F1) and invalid characters (F6) and stores nothing. Valid text is saved as a .txt file in session staging, and the session list shows it to every device on its next poll. If the session has ended, the API answers 403 and the dialog closes (F3). If the phone is offline, the draft stays and Send can be retried (F5).</desc>
+<defs><marker id="ms-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<g stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"><line x1="110" y1="44" x2="110" y2="240"/><line x1="290" y1="44" x2="290" y2="240"/><line x1="470" y1="44" x2="470" y2="240"/><line x1="650" y1="44" x2="650" y2="240"/></g>
+<g font-size="13" fill="currentColor" stroke="currentColor" fill-opacity="1"><rect x="35" y="8" width="150" height="30" rx="6" fill="none"/><text x="110" y="28" text-anchor="middle" stroke="none">Sender (PC or phone)</text>
+<rect x="215" y="8" width="150" height="30" rx="6" fill="none"/><text x="290" y="28" text-anchor="middle" stroke="none">Text API</text>
+<rect x="395" y="8" width="150" height="30" rx="6" fill="none"/><text x="470" y="28" text-anchor="middle" stroke="none">Session staging</text>
+<rect x="575" y="8" width="130" height="30" rx="6" fill="none"/><text x="640" y="28" text-anchor="middle" stroke="none">Session list</text></g>
+<g stroke="currentColor" fill="none" stroke-width="2"><line x1="110" y1="80" x2="290" y2="80" marker-end="url(#ms-arr)"/><line x1="290" y1="128" x2="470" y2="128" marker-end="url(#ms-arr)"/><line x1="470" y1="170" x2="650" y2="170" marker-end="url(#ms-arr)"/></g>
+<g font-size="12" fill="currentColor"><text x="200" y="72" text-anchor="middle">1 POST text</text><text x="380" y="120" text-anchor="middle">2 save as .txt</text><text x="560" y="162" text-anchor="middle">3 next poll shows row</text></g>
+<g font-size="12" fill="currentColor"><rect x="300" y="88" width="170" height="22" rx="4" fill="none" stroke="currentColor" stroke-dasharray="3 3"/><text x="385" y="103" text-anchor="middle">F1 F6: rejected, nothing stored</text>
+<rect x="124" y="192" width="170" height="22" rx="4" fill="none" stroke="currentColor" stroke-dasharray="3 3"/><text x="209" y="207" text-anchor="middle">F3 session ended: 403, dialog closes</text>
+<rect x="124" y="222" width="150" height="20" rx="4" fill="none" stroke="currentColor" stroke-dasharray="3 3"/><text x="199" y="236" text-anchor="middle">F5 offline: draft kept</text></g>
+</svg></div>
+<p>Text equivalent: 1. Sender posts text to the Text API. 2. API checks the text: F1 empty and F6 invalid characters are rejected and nothing is stored. 3. Valid text is saved as a .txt file in session staging. 4. The session list shows the new row on the next poll. F3: the session has ended, so the API answers 403 and the dialog closes. F5: the phone is offline, so the draft stays for retry.</p>
+</section>
+<section id="d-paths" aria-labelledby="d-paths-t" style="--sc:var(--c-vio)"><h2 id="d-paths-t">Walk through an outcome</h2>
+<p>Pick an outcome. Nothing is sent: the buttons only switch the mock.</p>
+<div role="group" aria-label="Outcomes" style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0;"><button type="button" class="sim-b" data-s="ok" aria-pressed="true">Sent</button><button type="button" class="sim-b" data-s="empty" aria-pressed="false">F1 empty</button><button type="button" class="sim-b" data-s="ended" aria-pressed="false">F3 session ended</button><button type="button" class="sim-b" data-s="dup" aria-pressed="false">F4 duplicate</button><button type="button" class="sim-b" data-s="net" aria-pressed="false">F5 phone offline</button><button type="button" class="sim-b" data-s="bad" aria-pressed="false">F6 bad characters</button></div>
+<div class="sim" data-state="ok"><p><strong>Success:</strong> Dialog closes. The list gains “Message 15-45.txt · from PC”, with the first line of the text shown and the full text one tap away.</p></div>
+<div class="sim" data-state="empty"><p><strong>F1 empty:</strong> Only spaces typed. Under the box: “Write something first.” Nothing is added; the text stays.</p></div>
+<div class="sim" data-state="ended"><p><strong>F3 session ended:</strong> A phone sends after the session has ended. The server answers 403, the phone shows its ended panel, and no draft is kept (S8).</p></div>
+<div class="sim" data-state="dup"><p><strong>F4 duplicate:</strong> Same text is already in the session. Message: “Already in this session. Not added again.” The dialog closes.</p></div>
+<div class="sim" data-state="net"><p><strong>F5 phone offline:</strong> The phone lost Wi-Fi during Send. Message: “Could not send. Check the connection and try again.” The draft stays; Send retries.</p></div>
+<div class="sim" data-state="bad"><p><strong>F6 bad characters:</strong> Pasted text contains a control byte. Message: “This text can’t be shared.” The draft stays.</p></div>
+<script>
+document.querySelectorAll('.sim-b').forEach(function(b){b.addEventListener('click',function(){var s=b.getAttribute('data-s');document.querySelectorAll('.sim-b').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});document.querySelectorAll('.sim').forEach(function(p){p.hidden=p.getAttribute('data-state')!==s;});});});
+document.querySelectorAll('.sim').forEach(function(p){p.hidden=p.getAttribute('data-state')!=='ok';});
+</script>
+</section>
+<section id="d-fail" aria-labelledby="d-fail-t" style="--sc:var(--c-fail)"><h2 id="d-fail-t">Failure inventory</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable failure table"><table class="cards"><caption>Failure inventory (IDs are stable)</caption><thead><tr><th scope="col">ID</th><th scope="col">Trigger</th><th scope="col">Sender sees</th><th scope="col">Server result</th><th scope="col">Stored</th><th scope="col">Draft kept</th></tr></thead><tbody>
+<tr><td data-label="ID">F1</td><td data-label="Trigger">Empty or spaces-only text</td><td data-label="Sender sees">“Write something first.” under the box</td><td data-label="Server result">400 text required</td><td data-label="Stored">No</td><td data-label="Draft kept">Yes</td></tr>
+<tr><td data-label="ID">F2</td><td data-label="Trigger">Retired: no length limit (Q5 answered)</td><td data-label="Sender sees">n/a</td><td data-label="Server result">n/a</td><td data-label="Stored">n/a</td><td data-label="Draft kept">n/a</td></tr>
+<tr><td data-label="ID">F3</td><td data-label="Trigger">Session ended while a phone is typing (the PC's dialog blocks Home, so it cannot end the session)</td><td data-label="Sender sees">Phone shows its ended panel; no draft kept</td><td data-label="Server result">403 session ended</td><td data-label="Stored">No</td><td data-label="Draft kept">No</td></tr>
+<tr><td data-label="ID">F4</td><td data-label="Trigger">Same text already in the session</td><td data-label="Sender sees">“Already in this session.”; dialog closes</td><td data-label="Server result">200 skipped_duplicate</td><td data-label="Stored">No (existing row kept)</td><td data-label="Draft kept">No</td></tr>
+<tr><td data-label="ID">F5</td><td data-label="Trigger">Phone offline or request times out</td><td data-label="Sender sees">“Could not send. Check the connection and try again.”</td><td data-label="Server result">none received</td><td data-label="Stored">No</td><td data-label="Draft kept">Yes</td></tr>
+<tr><td data-label="ID">F6</td><td data-label="Trigger">NUL byte or text that is not valid UTF-8</td><td data-label="Sender sees">“This text can’t be shared.”</td><td data-label="Server result">400 invalid text</td><td data-label="Stored">No</td><td data-label="Draft kept">Yes</td></tr>
+</tbody></table></div>
+</section>
+<section id="d-dec" aria-labelledby="d-dec-t" style="--sc:var(--c-amb)"><h2 id="d-dec-t">Proposed decisions</h2>
+<table><caption>Proposed decisions (Spec tab will make them binding)</caption><thead><tr><th scope="col">Decision</th><th scope="col">Proposal</th></tr></thead><tbody>
+<tr><th scope="row">Success criteria</th><td>One Add chooser on Transfers offers Files, Folder and Message. A sent message appears in the session list on the PC and on every joined phone within one poll (5 s), reads in full, downloads as .txt and saves to Documents.</td></tr>
+<tr><th scope="row">Failure handling</th><td>F1 and F3–F6 above (F2 retired). Drafts survive every failure except F3, where the session has ended.</td></tr>
+<tr><th scope="row">Perf and resource budget</th><td>No length limit (Q5 answered). The 5 s poll carries a 200-character preview; the full text loads when a row is opened (Q6). No new polling or dependencies.</td></tr>
+<tr><th scope="row">Trust boundary</th><td>Text comes from any device that joined the session. It is always shown with text-only rendering (textContent), never as HTML. The server checks the session token and UTF-8, and rejects NUL bytes. The file name is generated by the server, never taken from the text.</td></tr>
+<tr><th scope="row">Compatibility and rollout</th><td>The desktop and phone pages ship together. Nothing about the module is persisted (the preferences file stores only the USB destination), so renaming the internal id needs no migration (Q1). The /transfer URL stays. Legacy specs/transfer-files stays unchanged as history.</td></tr>
+</tbody></table>
+</section>
+<section id="d-scope" aria-labelledby="d-scope-t" style="--sc:var(--c-teal)"><h2 id="d-scope-t">Scope and open questions</h2>
+<p><strong>In scope:</strong> the rename of visible names and internal ids; a Message item in the Transfers Add chooser (desktop and phone); the text dialog; server validation; the text row in the session list.</p>
+<p><strong>Answered:</strong> Q5: no length limit. F2 is retired; its ID stays so the other IDs do not move.</p>
+<p><strong>Out of scope:</strong> editing or deleting one message; formatting; images or other attachments; Message in Send files; clipboard integration on the desktop; keeping messages after Home (the session rules stay as they are).</p>
+<h3>Answers recorded in chat</h3><ol><li><strong>Q1.</strong> Rename visible names and internal ids (AppModule, LanSessionKind, snapshot key, view id). Nothing is persisted, so no migration. The /transfer URL stays.</li><li><strong>Q2.</strong> Message text is shown inline in the list (preview, full text on open), with Download kept.</li><li><strong>Q3.</strong> Phones get selectable text with a Select all button. No clipboard API.</li><li><strong>Q4.</strong> iOS gets a chooser with Files… and Message…. Folder… stays hidden on iOS.</li><li><strong>Q5.</strong> No length limit. F2 is retired; its ID is kept.</li><li><strong>Q6.</strong> Option A: the 5-second poll carries a 200-character preview; the full text loads when a message is opened.</li><li><strong>Q7.</strong> Message works in browser-only mode (--server-only); Files… and Folder… keep the existing banner.</li></ol>
+</section>
+<section id="d-rev2" aria-labelledby="d-rev2-t" style="--sc:var(--c-amb)"><h2 id="d-rev2-t">Revision 2: copy, preview and labels</h2>
+<ul>
+<li><strong>Add button:</strong> the label is “Add”; the text in brackets is removed (Transfers screen only).</li>
+<li><strong>Menu items:</strong> “Files”, “Folder” and “Message” have no ellipsis (Transfers menus on the PC and on phones). Sub-lines stay. The Send files menu is unchanged.</li>
+<li><strong>Message row (PC and phone):</strong> name, origin, then the preview (at most 200 characters, with an ellipsis when cut). Buttons: Copy, Show full text (only when the message is cut), Download, and on the PC Save to Documents as before.</li>
+<li><strong>Copy:</strong> copies the full message text (all characters as sent). It uses the clipboard when the browser allows it, and a fallback copy command otherwise. If both fail, the full text is selected in the row and the user is asked to press Ctrl+C (Cmd+C on Mac). This changes the earlier answer to Q3 (“no clipboard API on phones”).</li>
+</ul></section>
+<section id="d-checks" aria-labelledby="d-checks-t" style="--sc:var(--c-blue)"><h2 id="d-checks-t">Checks run on this page</h2>
+<p><strong>Ran:</strong> the page lint (<code>inline_view.py --check</code>), output in the chat report.</p><p><strong>Did not run:</strong> browser checks, screenshots, dark mode, print, keyboard use of the mock. The walkthrough is a small script for switching states; the page makes no network calls.</p><p><strong>Limit:</strong> the mock is hand-drawn HTML, not the real screen; the real check comes at the Build and Verify gates.</p>
+</section>
+</div>
+<div role="tabpanel" id="p-spec" aria-labelledby="t-spec" class="tabpanel" hidden>
+<nav class="sub skip-inline" aria-label="Spec sections"><a href="#s-glance">At a glance</a><a href="#s-decisions">Decisions</a><a href="#s-contracts">Contracts</a><a href="#s-scen">Scenarios</a><a href="#s-trace">Traceability</a><a href="#s-checks">Checks</a></nav>
+<section id="s-glance" aria-labelledby="s-glance-t" style="--sc:var(--c-teal)"><h2 id="s-glance-t">At a glance</h2>
+<p>The spec turns the approved design into contracts and 21 scenarios (S1–S21). Every failure ID F1, F3, F4, F5 and F6 has scenarios; F2 is retired by Q5 and has no scenario of its own.</p>
+<ul>
+<li><strong>Duplicates for messages (one change from files):</strong> a message is a duplicate when a text message in the same session has the same bytes, whatever its name. Files keep the existing name-and-content rule, because message names carry the time.</li>
+<li><strong>Phone list:</strong> the 5-second poll carries a preview of at most 200 characters per message; the full text loads on open (Q6).</li>
+<li><strong>No size limit</strong> (Q5). The server does not check the size of a message.</li>
+<li><strong>Text is never rendered as HTML</strong>, on the PC or on a phone.</li>
+</ul>
+<p class="note gate">Spec approved 2026-12-02 (see Approvals).</p></section>
+<h2 class="rep">Detailed report</h2>
+<section id="s-decisions" aria-labelledby="s-decisions-t" style="--sc:var(--c-amb)"><h2 id="s-decisions-t">Five decisions</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable decisions table"><table><caption>Decisions with observable rules</caption><thead><tr><th scope="col">Decision</th><th scope="col">Rule (observable)</th></tr></thead><tbody>
+<tr><th scope="row">Success criteria</th><td>One Add chooser on Transfers offers Files, Folder and Message; a sent message is listed on the PC and on every joined phone within one poll (5 s) and can be read in full, downloaded and saved (S1–S3, S14).</td></tr>
+<tr><th scope="row">Failure handling</th><td>F1 → 400 text required; F3 → 403 transfer session ended; F4 → 200 skipped_duplicate; F5 → no response, draft kept; F6 → 400 invalid text. Drafts survive every failure except F3 (S5, S7–S11).</td></tr>
+<tr><th scope="row">Performance and resource budget</th><td>No size limit on the message (Q5). The poll response carries at most 200 characters of each message. The poll interval stays 5 s. No new polling loop and no new dependency. A 1 MB message adds at most 200 characters to each poll (S12, S13).</td></tr>
+<tr><th scope="row">Trust boundary</th><td>Every device that joined may send text. The server checks the session token (phone) or loopback (PC), rejects NUL and control characters other than tab, line feed and carriage return, and generates the file name itself. Text is shown with textContent only, so markup is plain text (S11, S13).</td></tr>
+<tr><th scope="row">Compatibility and rollout</th><td>Desktop and phone pages ship together; the module id is not persisted, so no migration. The /transfer URL stays. The legacy specs/transfer-files record is not edited (S16, S17).</td></tr>
+</tbody></table></div></section>
+<section id="s-contracts" aria-labelledby="s-contracts-t" style="--sc:var(--c-teal)"><h2 id="s-contracts-t">Contracts</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable contracts table"><table class="cards"><caption>HTTP contracts</caption><thead><tr><th scope="col">Route</th><th scope="col">Caller and guard</th><th scope="col">Body</th><th scope="col">Success</th><th scope="col">Errors</th></tr></thead><tbody>
+<tr><td data-label="Route">POST /api/transfer/text</td><td data-label="Caller and guard">Phone; query t must be the active session token</td><td data-label="Body">JSON {"text": string}</td><td data-label="Success">200 {"status": "added" or "skipped_duplicate", "id", "name"}</td><td data-label="Errors">400 text required (F1); 400 invalid text (F6); 403 transfer session ended (F3); 422 malformed JSON (framework default)</td></tr>
+<tr><td data-label="Route">POST /api/transfer/add-text</td><td data-label="Caller and guard">PC; loopback only (403 otherwise) and an active Transfers session</td><td data-label="Body">JSON {"text": string}</td><td data-label="Success">same as above</td><td data-label="Errors">same as above; 403 for a non-loopback caller</td></tr>
+<tr><td data-label="Route">GET /api/transfer/text</td><td data-label="Caller and guard">PC (loopback) or phone (valid token)</td><td data-label="Body">query file_id</td><td data-label="Success">200 text/plain; charset=utf-8, full text as stored</td><td data-label="Errors">404 unknown id or not a text item; 403 without token or loopback</td></tr>
+<tr><td data-label="Route">Session poll and PC snapshot rows</td><td data-label="Caller and guard">existing guards unchanged</td><td data-label="Body">—</td><td data-label="Success">each row keeps its fields and adds kind (“text” for messages); text rows add preview (at most 200 characters) and truncated (bool)</td><td data-label="Errors">unchanged</td></tr>
+<tr><td data-label="Route">Download and Save (existing)</td><td data-label="Caller and guard">existing guards unchanged</td><td data-label="Body">file_id</td><td data-label="Success">a text row is served as a .txt file with text/plain; charset=utf-8 and the sent bytes</td><td data-label="Errors">unchanged</td></tr>
+</tbody></table></div>
+<h3>Domain and storage</h3>
+<ul>
+<li><strong>Kind:</strong> a new TransferItemKind value “text”, next to “file” and “folder_zip”.</li>
+<li><strong>Validation:</strong> the text must not be blank after trimming (F1); it must not contain U+0000 or a control character other than tab, line feed or carriage return (F6). Nothing else is checked: no size limit (Q5).</li>
+<li><strong>Preview:</strong> the first 200 Unicode characters; truncated is true when the text is longer.</li>
+<li><strong>Stored file:</strong> the UTF-8 bytes of the text exactly as sent (no trimming, no line-ending change), named “Message HH-MM.txt” from the server’s local time on receipt; a clash gets the existing “ (2)” suffix (S15).</li>
+<li><strong>Duplicate check:</strong> SHA-256 of the stored bytes compared with the existing text rows of the same session (S9).</li>
+<li><strong>Renames (Q1):</strong> AppModule.TRANSFER_FILES → TRANSFERS (value “transfers”); LanSessionKind.TRANSFER_FILES → TRANSFERS; snapshot key transfer_files_session → transfers_session; view id view-transfer-files → view-transfers; the matching TypeScript types and the shell mapping. Exact signatures come at the architecture gate.</li>
+</ul></section>
+<section id="s-scen" aria-labelledby="s-scen-t" style="--sc:var(--c-vio)"><h2 id="s-scen-t">Acceptance scenarios</h2>
+<p>Each scenario is a Given/When/Then; open one to read it.</p>
+<details class="gwt"><summary><strong>S1</strong> Desktop Add menu on Transfers</summary><ul><li><strong>Given</strong> a Transfers session is active on the PC</li><li><strong>When</strong> the user opens the Add button</li><li><strong>Then</strong> the chooser lists Files, Folder and Message in that order; Send files still lists only Files and Folder.</li></ul></details>
+<details class="gwt"><summary><strong>S2</strong> PC sends a message</summary><ul><li><strong>Given</strong> the Message dialog is open on Transfers</li><li><strong>When</strong> the user types “Hello” and presses Send</li><li><strong>Then</strong> the dialog closes; a row “Message HH-MM.txt · from PC” appears in the PC list and on every phone within one poll (5 s).</li></ul></details>
+<details class="gwt"><summary><strong>S3</strong> Phone sends a message (Android or other)</summary><ul><li><strong>Given</strong> a phone has joined the session</li><li><strong>When</strong> the user chooses Message from Choose, types text and taps Send</li><li><strong>Then</strong> the text is stored with origin Phone and the row “from Phone” appears on the PC and on every phone within one poll.</li></ul></details>
+<details class="gwt"><summary><strong>S4</strong> iOS chooser</summary><ul><li><strong>Given</strong> the phone reports an iOS user agent</li><li><strong>When</strong> the user taps Choose</li><li><strong>Then</strong> the menu lists Files and Message only; Folder is hidden, as today.</li></ul></details>
+<details class="gwt"><summary><strong>S5</strong> F1 empty text</summary><ul><li><strong>Given</strong> the dialog is open</li><li><strong>When</strong> the user sends text made only of spaces, tabs or line breaks</li><li><strong>Then</strong> the server answers 400 “text required”; nothing is stored; the text stays in the box; “Write something first.” shows under it.</li></ul></details>
+<details class="gwt"><summary><strong>S6</strong> F2 retired (no length limit, Q5)</summary><ul><li><strong>Given</strong> any text length</li><li><strong>When</strong> the user sends a very long text</li><li><strong>Then</strong> there is no size check and no F2 message; the case is covered by S12.</li></ul></details>
+<details class="gwt"><summary><strong>S7</strong> Home is blocked while the Message dialog is open</summary><ul><li><strong>Given</strong> the Message dialog is open on the PC</li><li><strong>When</strong> the user clicks Home</li><li><strong>Then</strong> the dialog overlay blocks the click and the session keeps running; Cancel or Escape closes the dialog, and Home works afterwards.</li></ul></details>
+<details class="gwt"><summary><strong>S8</strong> F3 session ended for a phone</summary><ul><li><strong>Given</strong> a phone has the Message dialog open</li><li><strong>When</strong> the session ends and the phone sends</li><li><strong>Then</strong> the server answers 403 “transfer session ended”; the phone shows its existing ended panel and keeps no draft.</li></ul></details>
+<details class="gwt"><summary><strong>S9</strong> F4 duplicate text</summary><ul><li><strong>Given</strong> the session already holds a text message with the same UTF-8 bytes (any name)</li><li><strong>When</strong> the same text is sent from any device</li><li><strong>Then</strong> the server answers 200 with status skipped_duplicate and the existing id; no row is added; the dialog closes with “Already in this session. Not added again.”</li></ul></details>
+<details class="gwt"><summary><strong>S10</strong> F5 phone offline</summary><ul><li><strong>Given</strong> a phone loses its connection while Send is in progress</li><li><strong>When</strong> the request gets no response</li><li><strong>Then</strong> the draft stays; “Could not send. Check the connection and try again.” shows; a later Send that succeeds adds one row only (S9 applies if the first request had reached the server).</li></ul></details>
+<details class="gwt"><summary><strong>S11</strong> F6 invalid characters</summary><ul><li><strong>Given</strong> the dialog is open</li><li><strong>When</strong> the text contains a NUL character or a control character other than tab, line feed or carriage return</li><li><strong>Then</strong> the server answers 400 “invalid text”; nothing is stored; the draft stays; “This text can’t be shared.” shows.</li></ul></details>
+<details class="gwt"><summary><strong>S12</strong> Long message, no limit</summary><ul><li><strong>Given</strong> a text of about 1 MB</li><li><strong>When</strong> the user sends it</li><li><strong>Then</strong> the whole text is stored byte for byte; the list gets a preview of at most 200 characters; GET /api/transfer/text returns the full text unchanged.</li></ul></details>
+<details class="gwt"><summary><strong>S13</strong> Preview, full text and safe rendering</summary><ul><li><strong>Given</strong> a stored text of 500 characters that contains “<img src=x onerror=alert(1)>”</li><li><strong>When</strong> a device lists the session and then opens the row</li><li><strong>Then</strong> the row shows the first 200 characters and an ellipsis; opening it loads the full text; the markup appears as plain text and no element is created.</li></ul></details>
+<details class="gwt"><summary><strong>S14</strong> Download, Save and Download all</summary><ul><li><strong>Given</strong> a stored text message</li><li><strong>When</strong> the phone taps Download, the PC taps Save to Documents, and the PC taps Download all</li><li><strong>Then</strong> each file has the sent UTF-8 bytes; the phone file is served as text/plain; the zip contains the .txt file.</li></ul></details>
+<details class="gwt"><summary><strong>S15</strong> Name collision</summary><ul><li><strong>Given</strong> “Message 15-43.txt” already exists</li><li><strong>When</strong> a second message is sent in the same minute</li><li><strong>Then</strong> the second file is named “Message 15-43 (2).txt” by the existing suffix rule.</li></ul></details>
+<details class="gwt"><summary><strong>S16</strong> Visible rename</summary><ul><li><strong>Given</strong> the app is built with the change</li><li><strong>When</strong> the user opens Home, the module, the phone page</li><li><strong>Then</strong> the tile, breadcrumb, screen title and phone page title read “Transfers”; the phone notice says “when the PC closes Transfers”; the /transfer URL still works.</li></ul></details>
+<details class="gwt"><summary><strong>S17</strong> Internal rename complete</summary><ul><li><strong>Given</strong> the change is complete</li><li><strong>When</strong> the source trees are searched for transfer_files, TRANSFER_FILES and view-transfer-files</li><li><strong>Then</strong> there are no matches in src/ or web/src/.</li></ul></details>
+<details class="gwt"><summary><strong>S18</strong> Browser-only mode</summary><ul><li><strong>Given</strong> the server runs without the desktop bridge</li><li><strong>When</strong> the user sends a message from the PC browser</li><li><strong>Then</strong> the message is stored and listed; Files and Folder show the existing “Use the desktop app” banner.</li></ul></details>
+<details class="gwt"><summary><strong>S19</strong> Session end removes messages</summary><ul><li><strong>Given</strong> messages exist in the session</li><li><strong>When</strong> Home ends the session</li><li><strong>Then</strong> the staged .txt files are deleted and nothing is copied to Documents.</li></ul></details>
+<details class="gwt"><summary><strong>S20</strong> Double tap on Send</summary><ul><li><strong>Given</strong> the dialog is open</li><li><strong>When</strong> Send is tapped twice quickly</li><li><strong>Then</strong> one row is added; the second tap is ignored while the request is in flight.</li></ul></details>
+<details class="gwt"><summary><strong>S21</strong> Enter inserts a line</summary><ul><li><strong>Given</strong> the dialog is open on the PC or a phone</li><li><strong>When</strong> the user presses Enter inside the text box</li><li><strong>Then</strong> a line break is inserted and nothing is sent.</li></ul></details>
+<details class="gwt"><summary><strong>S22</strong> Copy a message (PC and phone, revision 2)</summary><ul><li><strong>Given</strong> a message row whose preview is cut.</li><li><strong>When</strong> the user taps Copy.</li><li><strong>Then</strong> the full sent text (every character, line breaks kept) is on the clipboard and “Copied.” shows for a short time; if the browser refuses, the full text is selected in the row and “Could not copy. The text is selected: press Ctrl+C (Cmd+C on Mac).” shows.</li></ul></details>
+</section>
+<section id="s-trace" aria-labelledby="s-trace-t" style="--sc:var(--c-amb)"><h2 id="s-trace-t">Traceability</h2>
+<p>Design item → scenario → planned verification → actual test. Actual tests do not exist yet (pending). Manual-only rows are labelled manual.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable traceability table"><table class="cards"><caption>Design to scenario to verification</caption><thead><tr><th scope="col">Design item</th><th scope="col">Scenario</th><th scope="col">Planned verification</th><th scope="col">Actual test</th></tr></thead><tbody>
+<tr><td data-label="Design item">Add chooser with Message (desktop)</td><td data-label="Scenario">S1</td><td data-label="Planned verification">Web unit test of the chooser items; manual check</td><td data-label="Actual test">add-menu.test.ts; browser check in QA pass 2 matches</td></tr>
+<tr><td data-label="Design item">PC sends message (design: Add → Message)</td><td data-label="Scenario">S2</td><td data-label="Planned verification">Integration test of POST /api/transfer/add-text; manual UI check</td><td data-label="Actual test">test_transfer_text_api.py (add-text); transfer-fixes.test.ts (row name, D2)</td></tr>
+<tr><td data-label="Design item">Phone sends message</td><td data-label="Scenario">S3</td><td data-label="Planned verification">Integration test of POST /api/transfer/text with token</td><td data-label="Actual test">test_transfer_text_api.py (text route with token)</td></tr>
+<tr><td data-label="Design item">iOS chooser (Q4)</td><td data-label="Scenario">S4</td><td data-label="Planned verification">Web unit test with an iOS user agent</td><td data-label="Actual test">pick-chooser.test.ts; transfer-fixes.test.ts (CSS rule, D1)</td></tr>
+<tr><td data-label="Design item">F1 empty text</td><td data-label="Scenario">S5</td><td data-label="Planned verification">Unit test of the validator; integration 400 check</td><td data-label="Actual test">test_transfer_text_domain.py; test_transfer_text_api.py; transfer-message.test.ts</td></tr>
+<tr><td data-label="Design item">F2 retired (Q5)</td><td data-label="Scenario">S6, S12</td><td data-label="Planned verification">Integration test that a 1 MB text is accepted</td><td data-label="Actual test">test_transfer_text_domain.py (1 MB accepted)</td></tr>
+<tr><td data-label="Design item">F3 session ended</td><td data-label="Scenario">S7, S8</td><td data-label="Planned verification">Integration 403 check; manual UI check</td><td data-label="Actual test">test_transfer_text_api.py; transfer-message.test.ts; transfer-fixes.test.ts (D4)</td></tr>
+<tr><td data-label="Design item">F4 duplicate</td><td data-label="Scenario">S9</td><td data-label="Planned verification">Unit test of the duplicate rule in the application layer</td><td data-label="Actual test">test_transfer_text_api.py; test_transfer_text_application.py</td></tr>
+<tr><td data-label="Design item">F5 phone offline</td><td data-label="Scenario">S10</td><td data-label="Planned verification">Manual (network loss); web unit test of the failure path</td><td data-label="Actual test">manual (network loss); transfer-message.test.ts; browser check in QA pass 2 matches</td></tr>
+<tr><td data-label="Design item">F6 invalid characters</td><td data-label="Scenario">S11</td><td data-label="Planned verification">Unit test of the validator; integration 400 check</td><td data-label="Actual test">test_transfer_text_domain.py; test_transfer_text_api.py (lone surrogate open, G1)</td></tr>
+<tr><td data-label="Design item">Preview and full text (Q6)</td><td data-label="Scenario">S12, S13</td><td data-label="Planned verification">Unit test of preview; integration test of GET /api/transfer/text; web test that text uses textContent</td><td data-label="Actual test">test_transfer_text_domain.py; transfer-fixes.test.ts (D5); test_transfer_text_api.py</td></tr>
+<tr><td data-label="Design item">Download, Save, Download all</td><td data-label="Scenario">S14</td><td data-label="Planned verification">Integration tests of the existing download, save and zip paths</td><td data-label="Actual test">test_transfer_text_api.py</td></tr>
+<tr><td data-label="Design item">Name collision</td><td data-label="Scenario">S15</td><td data-label="Planned verification">Unit test with existing suffix rule</td><td data-label="Actual test">test_transfer_text_application.py (same-name race open, G4)</td></tr>
+<tr><td data-label="Design item">Visible rename (Q1)</td><td data-label="Scenario">S16</td><td data-label="Planned verification">Manual check</td><td data-label="Actual test">manual; browser check in QA pass 2 matches</td></tr>
+<tr><td data-label="Design item">Internal rename (Q1)</td><td data-label="Scenario">S17</td><td data-label="Planned verification">Scripted search in the Verify gate</td><td data-label="Actual test">test_transfers_rename.py (positive control open, G6)</td></tr>
+<tr><td data-label="Design item">Browser-only (Q7)</td><td data-label="Scenario">S18</td><td data-label="Planned verification">Manual check (no desktop bridge)</td><td data-label="Actual test">manual; banner via transfer-fixes.test.ts (D3)</td></tr>
+<tr><td data-label="Design item">Session end cleanup</td><td data-label="Scenario">S19</td><td data-label="Planned verification">Extend existing session tests</td><td data-label="Actual test">test_transfer_text_api.py</td></tr>
+<tr><td data-label="Design item">Double tap guard</td><td data-label="Scenario">S20</td><td data-label="Planned verification">Web unit test</td><td data-label="Actual test">transfer-message.test.ts</td></tr>
+<tr><td data-label="Design item">Enter inserts a line</td><td data-label="Scenario">S21</td><td data-label="Planned verification">Manual check</td><td data-label="Actual test">manual (not run)</td></tr>
+</tbody></table></div></section>
+<section id="s-checks" aria-labelledby="s-checks-t" style="--sc:var(--c-blue)"><h2 id="s-checks-t">Checks run on this page</h2>
+<p><strong>Ran:</strong> the page lint (<code>inline_view.py --check</code>). <strong>Not run:</strong> anything that needs the built app; no code exists yet.</p></section>
+</div>
+<div role="tabpanel" id="p-arch" aria-labelledby="t-arch" class="tabpanel" hidden>
+<nav class="sub skip-inline" aria-label="Architecture sections"><a href="#a-glance">At a glance</a><a href="#a-deps">Dependencies</a><a href="#a-plan">Interfaces</a><a href="#a-trust">Trust</a><a href="#a-test">Tests</a><a href="#a-order">Order</a><a href="#a-checks">Checks</a></nav>
+<section id="a-glance" aria-labelledby="a-glance-t" style="--sc:var(--c-pink)"><h2 id="a-glance-t">At a glance</h2>
+<div class="hero"><p class="cap">Dependency graph (compact)</p><div class="scroll" tabindex="0" role="region" aria-label="Compact dependency diagram"><svg class="dg" viewBox="0 0 720 290" role="img" aria-labelledby="ad-t ad-d" style="min-width:560px;width:100%;height:auto;">
+<title id="ag-t">Transfers messages: dependency graph</title>
+<desc id="ag-d">Inbound web routes call the bootstrap services. The services call the application use case StageTextMessage (NEW), which uses the domain module transfer_text (NEW) and the FileSystemPort (CHANGED). The local filesystem adapter (CHANGED) implements that port.</desc>
+<defs><marker id="ag-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<g stroke="currentColor" fill="none" stroke-width="2" font-size="13">
+<line x1="170" y1="72" x2="170" y2="98" marker-end="url(#ag-arr)" stroke-width="4"/>
+<line x1="170" y1="152" x2="170" y2="178" marker-end="url(#ad-arr)" stroke-width="4"/>
+<line x1="300" y1="205" x2="398" y2="205" marker-end="url(#ad-arr)" stroke-width="2"/>
+<line x1="300" y1="190" x2="398" y2="130" marker-end="url(#ad-arr)" stroke-width="4"/>
+<line x1="540" y1="72" x2="540" y2="98" marker-end="url(#ad-arr)" stroke-width="4"/>
+</g>
+<g font-size="13" fill="currentColor" stroke="currentColor">
+<rect x="30" y="20" width="280" height="52" rx="8" fill="none" stroke-width="4"/><text x="170" y="42" text-anchor="middle" font-weight="700" stroke="none">Web routes and LAN policy</text><text x="170" y="60" text-anchor="middle" stroke="none">CHANGED · routes/lan.py, models.py, lan_policy.py</text>
+<rect x="30" y="100" width="280" height="52" rx="8" fill="none" stroke-width="4"/><text x="170" y="122" text-anchor="middle" font-weight="700" stroke="none">Bootstrap services</text><text x="170" y="140" text-anchor="middle" stroke="none">CHANGED · lan_sessions.py, snapshots.py</text>
+<rect x="30" y="180" width="280" height="52" rx="8" fill="none" stroke-width="2"/><text x="170" y="202" text-anchor="middle" font-weight="700" stroke="none">StageTextMessage (use case)</text><text x="170" y="220" text-anchor="middle" stroke="none">NEW · application/transfer_text.py</text>
+<rect x="400" y="20" width="290" height="52" rx="8" fill="none" stroke-width="4"/><text x="545" y="42" text-anchor="middle" font-weight="700" stroke="none">Local filesystem adapter</text><text x="545" y="60" text-anchor="middle" stroke="none">CHANGED · adapters/outbound/filesystem/local.py</text>
+<rect x="400" y="100" width="290" height="52" rx="8" fill="none" stroke-width="4"/><text x="545" y="122" text-anchor="middle" font-weight="700" stroke="none">FileSystemPort (port)</text><text x="545" y="140" text-anchor="middle" stroke="none">CHANGED · ports/outbound/filesystem.py</text>
+<rect x="400" y="180" width="290" height="52" rx="8" fill="none" stroke-width="2"/><text x="545" y="202" text-anchor="middle" font-weight="700" stroke="none">Domain: transfer_text</text><text x="545" y="220" text-anchor="middle" stroke="none">NEW · domain/transfer_text.py (+ TEXT kind, EXISTING module)</text>
+</g>
+</svg></div>
+
+<p>Text equivalent: the web routes call the services; the services call the new StageTextMessage use case, which uses the new domain rules and the changed FileSystemPort; the local adapter implements the port.</p></div>
+<p><span class="chip new">new: 3 modules</span> <span class="chip new">changed: 9 modules</span> <span class="chip ex">existing: content hasher, transfer session</span></p>
+<ul>
+<li><strong>Stubs are written:</strong> the domain types, the port method, the use-case signature and the conformance stubs. Bodies raise NotImplementedError. <code>uv run ty check</code> passes.</li>
+<li><strong>Text is written by the use case</strong>, through one new port method. Validation runs before any file is written.</li>
+<li><strong>Preview is stored at ingest</strong>, so the 5-second poll never reads staged files.</li>
+<li><strong>Duplicate check runs twice:</strong> once before staging and again under the session lock before appending, so two concurrent sends of the same text add one row.</li>
+<li><strong>Two phone routes join the LAN allowlist</strong>; the PC route stays loopback-only.</li>
+</ul>
+<details class="questions"><summary>Decisions taken in this gate (no open questions)</summary><ol>
+<li><strong>Rename test:</strong> the S17 search becomes a unit test instead of a manual grep. Same scope, runs on every quality gate run.</li>
+<li><strong>Compiled JS:</strong> regenerated with <code>npm run build:web</code> and committed with the source, as the other modules are.</li>
+</ol></details>
+<p class="note gate"><strong>Next gate:</strong> reply “architecture approved” in chat. After the build, QA and an independent grader run automatically (up to 3 subagent runs per approved revision). Reply “no QA” or “no grade” to skip either.</p></section>
+<h2 class="rep">Detailed report</h2>
+<section id="a-deps" aria-labelledby="a-deps-t" style="--sc:var(--c-blue)"><h2 id="a-deps-t">Dependencies and ownership</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable dependency diagram"><svg class="dg" viewBox="0 0 720 290" role="img" aria-labelledby="ad-t ad-d" style="min-width:560px;width:100%;height:auto;">
+<title id="ad-t">Transfers messages: dependency graph</title>
+<desc id="ad-d">Inbound web routes call the bootstrap services. The services call the application use case StageTextMessage (NEW), which uses the domain module transfer_text (NEW) and the FileSystemPort (CHANGED). The local filesystem adapter (CHANGED) implements that port.</desc>
+<defs><marker id="ad-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<g stroke="currentColor" fill="none" stroke-width="2" font-size="13">
+<line x1="170" y1="72" x2="170" y2="98" marker-end="url(#ad-arr)" stroke-width="4"/>
+<line x1="170" y1="152" x2="170" y2="178" marker-end="url(#ad-arr)" stroke-width="4"/>
+<line x1="300" y1="205" x2="398" y2="205" marker-end="url(#ad-arr)" stroke-width="2"/>
+<line x1="300" y1="190" x2="398" y2="130" marker-end="url(#ad-arr)" stroke-width="4"/>
+<line x1="540" y1="72" x2="540" y2="98" marker-end="url(#ad-arr)" stroke-width="4"/>
+</g>
+<g font-size="13" fill="currentColor" stroke="currentColor">
+<rect x="30" y="20" width="280" height="52" rx="8" fill="none" stroke-width="4"/><text x="170" y="42" text-anchor="middle" font-weight="700" stroke="none">Web routes and LAN policy</text><text x="170" y="60" text-anchor="middle" stroke="none">CHANGED · routes/lan.py, models.py, lan_policy.py</text>
+<rect x="30" y="100" width="280" height="52" rx="8" fill="none" stroke-width="4"/><text x="170" y="122" text-anchor="middle" font-weight="700" stroke="none">Bootstrap services</text><text x="170" y="140" text-anchor="middle" stroke="none">CHANGED · lan_sessions.py, snapshots.py</text>
+<rect x="30" y="180" width="280" height="52" rx="8" fill="none" stroke-width="2"/><text x="170" y="202" text-anchor="middle" font-weight="700" stroke="none">StageTextMessage (use case)</text><text x="170" y="220" text-anchor="middle" stroke="none">NEW · application/transfer_text.py</text>
+<rect x="400" y="20" width="290" height="52" rx="8" fill="none" stroke-width="4"/><text x="545" y="42" text-anchor="middle" font-weight="700" stroke="none">Local filesystem adapter</text><text x="545" y="60" text-anchor="middle" stroke="none">CHANGED · adapters/outbound/filesystem/local.py</text>
+<rect x="400" y="100" width="290" height="52" rx="8" fill="none" stroke-width="4"/><text x="545" y="122" text-anchor="middle" font-weight="700" stroke="none">FileSystemPort (port)</text><text x="545" y="140" text-anchor="middle" stroke="none">CHANGED · ports/outbound/filesystem.py</text>
+<rect x="400" y="180" width="290" height="52" rx="8" fill="none" stroke-width="2"/><text x="545" y="202" text-anchor="middle" font-weight="700" stroke="none">Domain: transfer_text</text><text x="545" y="220" text-anchor="middle" stroke="none">NEW · domain/transfer_text.py (+ TEXT kind, EXISTING module)</text>
+</g>
+</svg></div>
+<p>Text equivalent: the web routes call the bootstrap services (changed). The services call the StageTextMessage use case (new), which uses the domain transfer_text rules (new) and the FileSystemPort (changed). The local filesystem adapter (changed) implements that port. Thick lines and CHANGED tags mark edits to existing code; NEW marks new modules.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable ownership table"><table class="cards"><caption>Files and owners</caption><thead><tr><th scope="col">File</th><th scope="col">Status</th><th scope="col">Owner</th><th scope="col">Note</th></tr></thead><tbody>
+<tr><td data-label="File">domain/transfer_session.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">TEXT kind, two preview fields (stub written)</td></tr>
+<tr><td data-label="File">domain/transfer_text.py</td><td data-label="Status">NEW</td><td data-label="Owner">coder-python</td><td data-label="Note">pure rules (stub written)</td></tr>
+<tr><td data-label="File">domain/app_module.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">Q1 rename</td></tr>
+<tr><td data-label="File">ports/outbound/filesystem.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">write_text_file (stub written)</td></tr>
+<tr><td data-label="File">adapters/outbound/filesystem/local.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">conformance stub written; real write in Build</td></tr>
+<tr><td data-label="File">application/transfer_text.py</td><td data-label="Status">NEW</td><td data-label="Owner">coder-python</td><td data-label="Note">StageTextMessage (stub written)</td></tr>
+<tr><td data-label="File">bootstrap/services/lan_sessions.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">add_transfer_text, read_transfer_text, rename</td></tr>
+<tr><td data-label="File">bootstrap/services/snapshots.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">row fields preview, truncated; snapshot key rename</td></tr>
+<tr><td data-label="File">adapters/inbound/web/routes/lan.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">three routes</td></tr>
+<tr><td data-label="File">adapters/inbound/web/models.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">TransferTextBody</td></tr>
+<tr><td data-label="File">adapters/inbound/web/lan_policy.py</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-python</td><td data-label="Note">allowlist: POST and GET /api/transfer/text</td></tr>
+<tr><td data-label="File">web/src/transfer-message.ts</td><td data-label="Status">NEW</td><td data-label="Owner">coder-typescript</td><td data-label="Note">dialog controller and client pre-check</td></tr>
+<tr><td data-label="File">web/src/pick-chooser.ts</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-typescript</td><td data-label="Note">optional onMessage; iOS menu when present</td></tr>
+<tr><td data-label="File">web/src/lan.ts, types.ts, shell.ts</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-typescript</td><td data-label="Note">desktop Message item, list rows, rename keys</td></tr>
+<tr><td data-label="File">static/index.html, transfer.html</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-typescript</td><td data-label="Note">labels, ids, Message item, phone dialog; inline script stays (CSP allows it)</td></tr>
+<tr><td data-label="File">static/js/*.js (compiled)</td><td data-label="Status">CHANGED</td><td data-label="Owner">coder-typescript</td><td data-label="Note">regenerated by npm run build:web and committed</td></tr>
+<tr><td data-label="File">Existing: content_hasher.py, sha256_hasher.py, transfer_session application</td><td data-label="Status">EXISTING</td><td data-label="Owner">—</td><td data-label="Note">reused unchanged</td></tr>
+</tbody></table></div></section>
+<section id="a-plan" aria-labelledby="a-plan-t" style="--sc:var(--c-grn)"><h2 id="a-plan-t">Interfaces</h2>
+<h3>Written as stubs (signatures from the files)</h3>
+<pre><code># domain/transfer_session.py
+class TransferItemKind(StrEnum):
+    FILE = "file"
+    FOLDER_ZIP = "folder_zip"
+    TEXT = "text"                       # NEW
+
+@dataclass(frozen=True, slots=True)
+class TransferSessionItem:
+    ...existing fields...
+    text_preview: str | None = None     # NEW (text rows, at most 200 characters)
+    text_truncated: bool = False        # NEW
+
+# domain/transfer_text.py (NEW)
+PREVIEW_CHARS = 200
+class TransferTextError(ValueError):
+    code: str                           # "text required" | "invalid text"
+def validate_message_text(text: str) -&gt; None
+def message_preview(text: str) -&gt; tuple[str, bool]
+def message_display_name(received_at: datetime) -&gt; str
+def find_text_duplicate(existing: Sequence[TransferSessionItem], content_hash: str) -&gt; TransferSessionItem | None
+
+# ports/outbound/filesystem.py (CHANGED)
+class FileSystemPort(Protocol):
+    ...existing methods...
+    def write_text_file(self, path: str, text: str) -&gt; None   # UTF-8, no BOM, creates parents
+
+# application/transfer_text.py (NEW)
+@dataclass(frozen=True, slots=True)
+class TransferTextOutcome:
+    disposition: TransferIngestDisposition
+    item: TransferSessionItem
+
+class StageTextMessage:
+    def __init__(self, filesystem: FileSystemPort, hasher: ContentHasher, stage: StageTransferItem) -&gt; None
+    def stage(self, staging_root: str, *, file_id: str, text: str, received_at: datetime,
+              origin: TransferOrigin, existing: list[TransferSessionItem]) -&gt; TransferTextOutcome</code></pre>
+<h3>Planned in Build (not written yet)</h3>
+<pre><code># bootstrap/services/lan_sessions.py (CHANGED)
+def add_transfer_text(self, text: str, origin: TransferOrigin) -&gt; TransferTextOutcome
+    # requires an active Transfers session (else PermissionError); received_at = now
+def read_transfer_text(self, file_id: str) -&gt; str
+    # the staged text of a TEXT item; FileNotFoundError otherwise
+
+# adapters/inbound/web/models.py (CHANGED)
+class TransferTextBody(BaseModel):
+    text: str
+
+# adapters/inbound/web/routes/lan.py (CHANGED)
+POST /api/transfer/text        phone, token (403 transfer session ended)
+POST /api/transfer/add-text    PC, loopback (403 desktop-only)
+GET  /api/transfer/text        token or loopback; file_id; 200 text/plain; charset=utf-8; X-Content-Type-Options: nosniff; 404 unknown
+
+# Rename (Q1), CHANGED
+AppModule.TRANSFER_FILES -&gt; TRANSFERS ("transfers")
+LanSessionKind.TRANSFER_FILES -&gt; TRANSFERS
+lan_sessions.start_transfer_files_session -&gt; start_transfers_session
+snapshots._transfer_files_snapshot -&gt; _transfers_snapshot; key transfer_files_session -&gt; transfers_session
+view id view-transfer-files -&gt; view-transfers; shell key "transfer-files" -&gt; "transfers"</code></pre>
+<h3>Web (planned, TypeScript)</h3>
+<pre><code>// web/src/transfer-message.ts (NEW)
+export function draftProblem(text: string): string | null   // "Write something first." | "This text can’t be shared." (mirrors F1, F6; server is authoritative)
+export function openMessageDialog(options: { send(text: string): Promise&lt;void&gt; }): void
+
+// web/src/pick-chooser.ts (CHANGED)
+export interface PickChooserOptions { onMessage?: () =&gt; void }
+export function initPickChooser(doc: Document, userAgent: string, hints: PickChooserHints, options?: PickChooserOptions): void
+// iOS shows the menu (Files / Message) when onMessage is given; Folder is hidden on iOS as today</code></pre>
+<h3>Behaviour rules fixed here</h3>
+<ul>
+<li><strong>Write order:</strong> validate, then write a temp file, then hash it, then the duplicate check, then stage.</li>
+<li><strong>Locking:</strong> read existing under the session lock; stage outside it; re-check the duplicate under the lock before appending. On a hit, delete the staged file and return skipped_duplicate.</li>
+<li><strong>Preview:</strong> computed once, on the server, by code point. The client shows the server’s preview and never cuts it again.</li>
+<li><strong>Download and Save:</strong> a text row is served as text/plain; charset=utf-8, with the exact bytes, not guessed from the missing extension.</li>
+</ul></section>
+<section id="a-trust" aria-labelledby="a-trust-t" style="--sc:var(--c-red, var(--c-fail))"><h2 id="a-trust-t">Trust boundaries</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable trust table"><table class="cards"><caption>Who can reach what</caption><thead><tr><th scope="col">Boundary</th><th scope="col">Guard</th><th scope="col">Note</th></tr></thead><tbody>
+<tr><td data-label="Boundary">Phone to POST and GET /api/transfer/text</td><td data-label="Guard">LAN passcode first, then the allowlist (two new entries in lan_policy.py), then the session token</td><td data-label="Note">Without the allowlist entries a phone gets 403 desktop-only; the integration test uses a non-loopback client to prove it.</td></tr>
+<tr><td data-label="Boundary">PC to POST /api/transfer/add-text</td><td data-label="Guard">require_loopback, same as /api/transfer/add</td><td data-label="Note">Not on the allowlist, so phones cannot reach it.</td></tr>
+<tr><td data-label="Boundary">Text to storage</td><td data-label="Guard">domain validation before any write; server-generated file name</td><td data-label="Note">Client text never becomes a path.</td></tr>
+<tr><td data-label="Boundary">Text to screen</td><td data-label="Guard">textContent only in lan.ts and transfer.html</td><td data-label="Note">No innerHTML for message text (S13).</td></tr>
+<tr><td data-label="Boundary">CSP</td><td data-label="Guard">script-src 'self' 'unsafe-inline' (no hashes pinned)</td><td data-label="Note">Editing the phone page’s inline script does not break it; no CSP change.</td></tr>
+</tbody></table></div></section>
+<section id="a-test" aria-labelledby="a-test-t" style="--sc:var(--c-vio)"><h2 id="a-test-t">Test approach</h2>
+<ul>
+<li><strong>Domain (unit, fast):</strong> tests/unit/test_transfer_text_domain.py: validation codes, preview by code point, display name, duplicate lookup.</li>
+<li><strong>Application (unit, fakes):</strong> tests/unit/test_transfer_text_application.py: flow order, duplicate, temp file removed on every path, collision suffix (S9, S15).</li>
+<li><strong>HTTP (integration):</strong> tests/integration/test_transfer_text_api.py: phone route from a non-loopback client (allowlist), token, 403 after session end, 400 codes, GET text headers, concurrent duplicate sends add one row.</li>
+<li><strong>Rename (S17):</strong> tests/unit/test_transfers_rename.py searches src/ and web/src/ for the old names.</li>
+<li><strong>Web (vitest):</strong> web/tests/transfer-message.test.ts (draftProblem, double-tap guard), pick-chooser.test.ts (iOS menu with onMessage), add-menu.test.ts (Message item only on Transfers).</li>
+<li><strong>Existing tests touched:</strong> test_lan_policy.py (new routes), test_transfer_files_session.py (renamed symbols), tests that post transfer_files to /api/module/enter.</li>
+<li><strong>Not automated:</strong> the visible rename on screen, Enter inserts a line, the network-loss case (S10, S18, S21 stay manual in the spec’s traceability).</li>
+</ul></section>
+<section id="a-order" aria-labelledby="a-order-t" style="--sc:var(--c-grn)"><h2 id="a-order-t">Migration order and phased plan</h2>
+<ol>
+<li><strong>Phase 1, rename only:</strong> the renamed identifiers, labels, types and the rename test; quality gate green. Done first so later diffs stay small.</li>
+<li><strong>Phase 2, domain and application:</strong> tests first from S5, S9, S11, S12, S15; then the bodies of the stubs.</li>
+<li><strong>Phase 3, adapter, services, routes, allowlist, snapshot rows:</strong> write_text_file; integration tests with a non-loopback client.</li>
+<li><strong>Phase 4, web:</strong> transfer-message.ts, pick-chooser option, desktop menu item, dialog and rows, phone dialog and rows; npm run build:web; npm run check.</li>
+<li><strong>Phase 5, docs and memory:</strong> docs/ARCHITECTURE.md and docs-index entries for the touched files; orchestrator writes the memory notes.</li>
+</ol>
+<p>Rollback: each phase is a separate commit that can be reverted; the rename commit is independent of the feature.</p></section>
+<section id="a-checks" aria-labelledby="a-checks-t" style="--sc:var(--c-blue)"><h2 id="a-checks-t">Checks run on this page</h2>
+<p><strong>Ran:</strong> <code>uv run ty check</code> → All checks passed (after the stubs). <code>ruff check</code> on the touched Python files → passes (run by the stub agent). <code>pytest tests/unit/test_transfer_session.py tests/unit/test_transfer_usb_files.py</code> → 21 passed (stub agent). Page lint <code>inline_view.py --check</code>.</p>
+<p><strong>Editor hints:</strong> Pyright reports “parameter is not accessed” on the stub bodies; these clear when the bodies are written in Build.</p>
+<p><strong>Not run:</strong> the full quality gate, the web checks (no web file changed yet), any browser check. The stub <code>message_display_name</code> docstring is formatted oddly by ruff; it is fixed in Build.</p></section>
+</div>
+<div role="tabpanel" id="p-build" aria-labelledby="t-build" class="tabpanel" hidden>
+<section id="b-glance" aria-labelledby="b-glance-t" style="--sc:var(--c-grn)"><h2 id="b-glance-t">At a glance</h2>
+<p>Built in phases, tests first. Final gates: Python ruff, ty and 1571 pytest passed; web biome, both tsc projects and 257 vitest tests passed.</p>
+<ul>
+<li><strong>Rename (Q1):</strong> Python and web identifiers, labels and the phone notice now say “transfers”/“Transfers”; a test guards it.</li>
+<li><strong>Backend:</strong> domain rules, the StageTextMessage use case, the file write, services, three routes, the LAN allowlist entries, snapshot rows and the text download.</li>
+<li><strong>Frontend:</strong> the message dialog, the Message item on Transfers (PC and phone), text rows with preview and full text.</li>
+<li><strong>Fixes:</strong> two QA defects (Q1 CR dropped, Q2 truncated as string) and five browser defects (D1 to D5) were fixed in two fix rounds.</li>
+</ul>
+<p class="note gate"><strong>Build done.</strong> QA and the independent grader ran; see Verify.</p></section>
+<h2 class="rep">Detailed report</h2>
+<section id="b-detail" aria-labelledby="b-detail-t" style="--sc:var(--c-blue)"><h2 id="b-detail-t">Evidence</h2>
+<ul>
+<li><strong>Tests written first:</strong> tests/unit/test_transfer_text_domain.py, test_transfer_text_application.py, test_local_filesystem.py (new test), tests/integration/test_transfer_text_api.py (20 plus 2 fix tests), test_lan_policy.py, test_transfers_rename.py, web/tests/transfer-message.test.ts, transfer-fixes.test.ts, pick-chooser.test.ts, add-menu.test.ts.</li>
+<li><strong>Source:</strong> domain/transfer_text.py, domain/transfer_session.py, domain/app_module.py, application/transfer_text.py, ports/outbound/filesystem.py, adapters/outbound/filesystem/local.py, bootstrap/services (core, lan_sessions, snapshots), adapters/inbound/web (routes/lan.py, models.py, lan_policy.py), web/src (transfer-message.ts, lan.ts, pick-chooser.ts, types.ts, shell.ts), static (index.html, transfer.html, compiled js).</li>
+<li><strong>Docs:</strong> docs/ARCHITECTURE.md updated; docs-index check passes (0 errors).</li>
+<li><strong>Deviations from the approved plan:</strong> the rename was done with a scripted replace instead of codenav rename (ty and tests pass); the FileSystemPort conformance stub and the StageTextMessage signature are as approved.</li>
+</ul>
+<h3>Checks run on this page</h3>
+<p>Ran: uv run task checks (ruff, ty, pytest 1571 passed); npm run check (biome, tsc, vitest 257 passed); inline_view.py --check. Not run: npm run build:web after the last web change (run by the agent, output committed); full quality gate with the audit step.</p></section>
+</div>
+<div role="tabpanel" id="p-verify" aria-labelledby="t-verify" class="tabpanel" hidden>
+<section id="v-glance" aria-labelledby="v-glance-t" style="--sc:var(--c-vio)"><h2 id="v-glance-t">Verification report</h2>
+<ul>
+<li><strong>Verdict (grader, verbatim):</strong> NEEDS WORK. The quality gate is green and every scenario has a test, but an invalid-UTF-8 (F6) path returns 500, the phone page and the post-fix browser behaviour have no executed evidence, and the page’s Build, Verify and trace records still say pending.</li>
+<li><strong>QA result (verbatim summary):</strong> pass 1 found S12 differs (Q1) and S13 partial (Q2); the targeted re-check found S4, S2, S18, S7 and the missing ellipsis differ (D1 to D5). Q1, Q2 and D1 to D5 were fixed; the browser was not re-run after the D1 to D5 fixes.</li>
+</ul>
+<table class="cards"><caption>Scorecard</caption><thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Evidence</th></tr></thead><tbody>
+<tr><td data-label="Check">Build quality gate</td><td data-label="Result">pass</td><td data-label="Evidence">uv run task checks; npm run check</td></tr>
+<tr><td data-label="Check">QA scenarios (pass 1 and re-check)</td><td data-label="Result">matches most; differs 6 (fixed, D1 to D5 unit tests only); not run several browser items</td><td data-label="Evidence">/tmp/qa-reports/qa-evidence.md</td></tr>
+<tr><td data-label="Check">Grade 1 spec conformance</td><td data-label="Result">PARTIAL</td><td data-label="Evidence">G1</td></tr>
+<tr><td data-label="Check">Grade 2 design decisions</td><td data-label="Result">PARTIAL</td><td data-label="Evidence">G1, G5</td></tr>
+<tr><td data-label="Check">Grade 3 hexagonal layering</td><td data-label="Result">PASS</td><td data-label="Evidence">domain and application import only domain and ports</td></tr>
+<tr><td data-label="Check">Grade 4 test quality</td><td data-label="Result">PARTIAL</td><td data-label="Evidence">G2, G6</td></tr>
+<tr><td data-label="Check">Grade 5 design fidelity</td><td data-label="Result">PARTIAL</td><td data-label="Evidence">G1, G2</td></tr>
+<tr><td data-label="Check">Grade 6 scope and gate records</td><td data-label="Result">PARTIAL</td><td data-label="Evidence">G3</td></tr>
+<tr><td data-label="Check">Grade 7 conventions and accessibility</td><td data-label="Result">PASS (limited)</td><td data-label="Evidence">browser accessibility not observed after the last fixes</td></tr>
+</tbody></table>
+<h3>Findings</h3>
+<table class="cards"><caption>Findings (G from the grader, Q and D from QA)</caption><thead><tr><th scope="col">ID</th><th scope="col">Label</th><th scope="col">Severity</th><th scope="col">Status</th></tr></thead><tbody>
+<tr><td data-label="ID">G1</td><td data-label="Label">implementation: lone surrogate passes validation, then 500</td><td data-label="Severity">medium</td><td data-label="Status">open</td></tr>
+<tr><td data-label="ID">G2</td><td data-label="Label">test gap: phone inline script untested; no browser evidence after D1 to D5</td><td data-label="Severity">medium</td><td data-label="Status">open</td></tr>
+<tr><td data-label="ID">G3</td><td data-label="Label">records: status and trace stale</td><td data-label="Severity">medium</td><td data-label="Status">fixed in this page (records only)</td></tr>
+<tr><td data-label="ID">G4</td><td data-label="Label">implementation: display name chosen outside the lock; same-name race possible</td><td data-label="Severity">low</td><td data-label="Status">open</td></tr>
+<tr><td data-label="ID">G5</td><td data-label="Label">requirement: 400 for empty file_id not in the contract</td><td data-label="Severity">low</td><td data-label="Status">open</td></tr>
+<tr><td data-label="ID">G6</td><td data-label="Label">test quality: rename test has no positive control</td><td data-label="Severity">low</td><td data-label="Status">open</td></tr>
+<tr><td data-label="ID">Q1</td><td data-label="Label">implementation: CR dropped on read</td><td data-label="Severity">medium</td><td data-label="Status">fixed, regression test</td></tr>
+<tr><td data-label="ID">Q2</td><td data-label="Label">implementation: truncated sent as string</td><td data-label="Severity">low</td><td data-label="Status">fixed, regression test</td></tr>
+<tr><td data-label="ID">D1 to D5</td><td data-label="Label">browser: iOS Folder shown; row name; banner hidden; session-ended notice; ellipsis</td><td data-label="Severity">medium to low</td><td data-label="Status">fixed, unit tests only</td></tr>
+</tbody></table>
+<p><strong>Fixed after grading, not re-graded:</strong> none. The grader ran after the last code change.</p>
+<p><strong>Not verified:</strong> D1 to D5 in a browser after the fix; the phone page script under test (G2); real iOS and Android devices; 5-second poll timing; manual rows S10 (network loss), S16, S18 (browser banner), S21; concurrency of same-name messages (G4).</p>
+<p><strong>Budget used:</strong> spawns 3 of 3 for this revision (QA 1, targeted QA re-check 1, grader 1). Fix rounds 2 of 2 (round 1: Q1, Q2; round 2: D1 to D5). Models: QA and grader run on Haiku 5.5; implementation on Sonnet 5.5.</p>
+<p class="note gate"><strong>Handoff:</strong> Verify is NEEDS WORK and the fix budget is spent. Nothing is committed. Reply with one of: “fix G1 G2 G4 G5 G6” (approves one more fix round and a browser re-check; this is a new budget decision for you), “accept as is” (open items become accepted limitations), or describe what you want.</p></section>
+<h2 class="rep">Detailed report</h2>
+<section id="v-scen" aria-labelledby="v-scen-t" style="--sc:var(--c-amb)"><h2 id="v-scen-t">Scenario runs</h2>
+<p>QA pass 1 and the targeted re-check, and the grader’s scenario map, are kept in /tmp/qa-reports/qa-evidence.md and the QA folders /tmp/qa-transfers and /tmp/qa-transfers2. Grader findings are the G rows above, with the file and line references the grader gave: G1 domain/transfer_text.py:25 and adapters/outbound/filesystem/local.py:81-84; G2 static/transfer.html:392-441 and web/tests/transfer-fixes.test.ts:25-31; G4 bootstrap/services/lan_sessions.py:258-259; G5 adapters/inbound/web/routes/lan.py:278; G6 tests/unit/test_transfers_rename.py.</p></section>
+<section id="v-checks" aria-labelledby="v-checks-t" style="--sc:var(--c-blue)"><h2 id="v-checks-t">Checks run on this page</h2>
+<p>Ran: quality gate (both halves) after each fix round; inline_view.py --check; the grader’s read-only gate run. Not run: any browser test after D1 to D5; the grader did not run a browser.</p></section>
+</div>
+<div role="tabpanel" id="p-appr" aria-labelledby="t-appr" class="tabpanel" hidden>
+<section id="appr" aria-labelledby="appr-t" style="--sc:var(--c-grn)"><h2 id="appr-t">Approvals</h2>
+<p class="note">Record only approvals actually received in chat, with the date, the tab content approved and the user’s words.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable approvals table"><table><caption>Gate approvals</caption><thead><tr><th scope="col">Gate</th><th scope="col">Date</th><th scope="col">Approved artifact</th><th scope="col">Approval in chat</th></tr></thead><tbody>
+<tr><th scope="row">Design</th><td>2026-12-02</td><td>Design tab, after the answers to Q1–Q7</td><td>“design approved”</td></tr><tr><th scope="row">Spec</th><td>2026-12-02</td><td>Spec tab (21 scenarios, five decisions, contracts)</td><td>“spec approved”</td></tr><tr><th scope="row">Architecture</th><td>2026-12-02</td><td>Architecture tab (dependency graph, stubs, interfaces, trust, tests, phases)</td><td>“architecture approved”</td></tr><tr><th scope="row">Automatic verification</th><td>2026-12-02</td><td>QA and grade run after the build unless the user replies <code>no QA</code> or <code>no grade</code></td><td></td></tr>
+<tr><th scope="row">Design revision 2</th><td>2026-12-02</td><td>Add label, menu items without ellipsis, message row with preview and Copy (Spec S22)</td><td>user request in chat: “remove the … inside the dialog, remove the text inside the parenthesis in Add button, the message could show a preview and a copy button, even on the desktop app”, plus “fix all G1 to G6, Q1, Q2 and D1 to D5”</td></tr></tbody></table></div></section></div>
+</main>
+<footer>Single-file SDD review · no network dependencies · no live backend</footer>
+<script>
+<script>
+'use strict';
+const tabs=Array.from(document.querySelectorAll('[role=tab]'));
+const panels=Array.from(document.querySelectorAll('.tabpanel'));
+function act(p,focus,keep){tabs.forEach(t=>{const on=t.dataset.p===p;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById('p-'+t.dataset.p).hidden=!on;if(on&&focus)t.focus();});if(!keep){try{history.replaceState(null,'','#p-'+p)}catch(_){}}}
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>act(t.dataset.p));t.addEventListener('keydown',ev=>{const k={ArrowRight:1,ArrowLeft:-1}[ev.key];if(ev.key==='Home'){ev.preventDefault();act(tabs[0].dataset.p,1)}else if(ev.key==='End'){ev.preventDefault();act(tabs[tabs.length-1].dataset.p,1)}else if(k){ev.preventDefault();act(tabs[(i+k+tabs.length)%tabs.length].dataset.p,1)}});});
+function fromHash(){const id=location.hash.slice(1);const el=id&&document.getElementById(id);const pan=el&&el.closest('.tabpanel');act(pan?pan.id.slice(2):(tabs.find(t=>t.getAttribute('aria-selected')==='true')||tabs[0]).dataset.p,false,!!pan);if(el&&pan){for(let d=el.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;el.scrollIntoView();}}
+fromHash();window.addEventListener('hashchange',fromHash);
+</script>
+</script>
+</body>
+</html>

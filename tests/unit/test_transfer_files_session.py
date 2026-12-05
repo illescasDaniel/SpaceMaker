@@ -12,14 +12,14 @@ def test_given_transfer_module_when_enter_then_session_active_with_qr_token():
 	services = AppServices(port=8765, bind_host="127.0.0.1")
 
 	# when
-	services.enter_module(AppModule.TRANSFER_FILES)
-	snap = services._transfer_files_snapshot()
+	services.enter_module(AppModule.TRANSFERS)
+	snap = services._transfers_snapshot()
 
 	# then
 	assert snap["active"] is True
 	assert "/transfer?t=" in str(snap["page_url"])
 	assert snap["item_count"] == 0
-	assert services._lan_session_kind is LanSessionKind.TRANSFER_FILES
+	assert services._lan_session_kind is LanSessionKind.TRANSFERS
 
 	services.shutdown()
 
@@ -27,7 +27,7 @@ def test_given_transfer_module_when_enter_then_session_active_with_qr_token():
 def test_given_transfer_upload_when_home_then_staged_files_deleted(tmp_path):
 	# given
 	services = AppServices(port=8765, bind_host="127.0.0.1")
-	services.enter_module(AppModule.TRANSFER_FILES)
+	services.enter_module(AppModule.TRANSFERS)
 	token = services._transfer_session_token
 	temp = tmp_path / "notes.txt"
 	temp.write_text("hello", encoding="utf-8")
@@ -47,7 +47,7 @@ def test_given_transfer_upload_when_home_then_staged_files_deleted(tmp_path):
 	# then
 	assert not services.transfer_token_valid(token)
 	assert not staged.exists()
-	assert services._transfer_files_snapshot()["active"] is False
+	assert services._transfers_snapshot()["active"] is False
 
 	services.shutdown()
 
@@ -57,7 +57,7 @@ def test_given_transfer_item_when_save_to_documents_then_copy_persists_after_hom
 	services = AppServices(port=8765, bind_host="127.0.0.1")
 	docs = tmp_path / "Documents" / "SpaceMaker"
 	services._documents_receive_root = str(docs)
-	services.enter_module(AppModule.TRANSFER_FILES)
+	services.enter_module(AppModule.TRANSFERS)
 	token = services._transfer_session_token
 	temp = tmp_path / "notes.txt"
 	temp.write_text("keep-me", encoding="utf-8")
@@ -89,7 +89,7 @@ def test_given_documents_collision_when_save_transfer_then_suffix(tmp_path):
 	docs.mkdir(parents=True)
 	(docs / "report.pdf").write_bytes(b"existing")
 	services._documents_receive_root = str(docs)
-	services.enter_module(AppModule.TRANSFER_FILES)
+	services.enter_module(AppModule.TRANSFERS)
 	token = services._transfer_session_token
 	temp = tmp_path / "new.pdf"
 	temp.write_bytes(b"fresh")
@@ -115,7 +115,7 @@ def test_given_documents_collision_when_save_transfer_then_suffix(tmp_path):
 def test_given_same_name_different_hash_when_two_uploads_then_suffix(tmp_path):
 	# given
 	services = AppServices(port=8765, bind_host="127.0.0.1")
-	services.enter_module(AppModule.TRANSFER_FILES)
+	services.enter_module(AppModule.TRANSFERS)
 	token = services._transfer_session_token
 	a = tmp_path / "a.pdf"
 	b = tmp_path / "b.pdf"

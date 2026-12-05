@@ -6,17 +6,23 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 
-from spacemaker.adapters.inbound.web.client_access import require_loopback
+from spacemaker.adapters.inbound.web.client_access import is_loopback_client_host, require_loopback
 from spacemaker.adapters.inbound.web.media_paths import _attachment_named
-from spacemaker.adapters.inbound.web.models import ShareSelectionBody, TransferAddBody, TransferSaveBody
+from spacemaker.adapters.inbound.web.models import (
+	ShareSelectionBody,
+	TransferAddBody,
+	TransferSaveBody,
+	TransferTextBody,
+)
 from spacemaker.adapters.inbound.web.qr_svg import qr_svg_response
 from spacemaker.application.file_share_manifest import EmptyShareSelectionError
 from spacemaker.application.transfer_session import EmptyTransferFolderError
 from spacemaker.bootstrap.services import AppServices
 from spacemaker.domain.download_all import DownloadAllBuildError, DownloadAllKind, NothingToDownloadError
 from spacemaker.domain.transfer_session import TransferOrigin
+from spacemaker.domain.transfer_text import TransferTextError
 from spacemaker.domain.upload_paths import is_safe_upload_relative_path
 
 
@@ -118,7 +124,7 @@ def build_lan_router(services: AppServices) -> APIRouter:
 		require_loopback(request)
 		if not services.transfer_token_valid(t):
 			raise HTTPException(status_code=404, detail="transfer session not active")
-		page_url = services._transfer_files_snapshot()["page_url"]
+		page_url = services._transfers_snapshot()["page_url"]
 		if not page_url:
 			raise HTTPException(status_code=404, detail="transfer session not active")
 		return qr_svg_response(str(page_url))
@@ -224,9 +230,58 @@ def build_lan_router(services: AppServices) -> APIRouter:
 				media_type="application/zip",
 				headers={"Content-Disposition": _attachment_named(item.display_name)},
 			)
+		if item.kind.value == "text":
+			return FileResponse(
+				item.staged_path,
+				media_type="text/plain; charset=utf-8",
+				headers={
+					"Content-Disposition": _attachment_named(item.display_name),
+					"X-Content-Type-Options": "nosniff",
+				},
+			)
 		return FileResponse(
 			item.staged_path,
 			headers={"Content-Disposition": _attachment_named(item.display_name)},
+		)
+
+	def _add_transfer_text(text: str, origin: TransferOrigin) -> dict[str, str]:
+		try:
+			outcome = services.add_transfer_text(text, origin)
+		except TransferTextError as exc:
+			raise HTTPException(status_code=400, detail=exc.code) from exc
+		except PermissionError as exc:
+			raise HTTPException(status_code=403, detail=str(exc)) from exc
+		return {
+			"status": outcome.disposition.value,
+			"id": outcome.item.file_id,
+			"name": outcome.item.display_name,
+		}
+
+	@router.post("/api/transfer/text")
+	def transfer_text_post(body: TransferTextBody, t: str = "") -> dict[str, str]:
+		if not services.transfer_token_valid(t):
+			raise HTTPException(status_code=403, detail="transfer session ended")
+		return _add_transfer_text(body.text, TransferOrigin.PHONE)
+
+	@router.post("/api/transfer/add-text")
+	def transfer_add_text(request: Request, body: TransferTextBody) -> dict[str, str]:
+		require_loopback(request)
+		return _add_transfer_text(body.text, TransferOrigin.PC)
+
+	@router.get("/api/transfer/text")
+	def transfer_text_get(request: Request, t: str = "", file_id: str = "") -> PlainTextResponse:
+		client = request.client
+		is_loopback = client is not None and is_loopback_client_host(client.host)
+		if not (is_loopback or services.transfer_token_valid(t)):
+			raise HTTPException(status_code=403, detail="transfer session ended")
+		if not file_id:
+			raise HTTPException(status_code=404, detail="file not found")
+		try:
+			text = services.read_transfer_text(file_id)
+		except FileNotFoundError as exc:
+			raise HTTPException(status_code=404, detail="file not found") from exc
+		return PlainTextResponse(
+			text, media_type="text/plain; charset=utf-8", headers={"X-Content-Type-Options": "nosniff"}
 		)
 
 	@router.post("/api/transfer")

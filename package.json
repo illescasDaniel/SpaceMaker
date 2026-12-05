@@ -9,11 +9,13 @@
 		"check": "biome check . && tsc -p web/tsconfig.json --noEmit && tsc -p web/tsconfig.test.json --noEmit && npm run test:web",
 		"check:biome": "biome check .",
 		"format": "biome check --write .",
-		"test:web": "vitest run --config web/vitest.config.mts"
+		"test:web": "vitest run --config web/vitest.config.mts",
+		"test:ui": "npm run build:web && playwright test -c web/e2e/playwright.config.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.8",
 		"@fortawesome/fontawesome-free": "^7.3.1",
+		"@playwright/test": "^1.65.2",
 		"@types/node": "^26.6.6",
 		"jsdom": "^31.0.1",
 		"typescript": "^7.0.2",

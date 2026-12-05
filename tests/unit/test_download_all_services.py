@@ -14,7 +14,7 @@ from spacemaker.domain.transfer_session import TransferOrigin
 def _transfer_services(tmp_path: Path) -> AppServices:
 	services = AppServices(port=8765, bind_host="127.0.0.1")
 	services._documents_receive_root = str(tmp_path / "Documents" / "SpaceMaker")
-	services.enter_module(AppModule.TRANSFER_FILES)
+	services.enter_module(AppModule.TRANSFERS)
 	return services
 
 

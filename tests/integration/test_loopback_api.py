@@ -99,7 +99,7 @@ def test_given_transfer_folder_upload_with_unsafe_path_when_post_then_400(tmp_pa
 	monkeypatch.setenv("HOME", str(tmp_path))
 	app = create_app()
 	services = app.state.services
-	services.enter_module(AppModule.TRANSFER_FILES)
+	services.enter_module(AppModule.TRANSFERS)
 	token = services._transfer_session_token
 	client = TestClient(app)
 	# when

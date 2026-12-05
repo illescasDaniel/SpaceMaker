@@ -11,6 +11,8 @@ import secrets
 import shutil
 import tempfile
 import uuid
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 from spacemaker.application.easy_session import should_auto_start_wifi_extract
@@ -28,6 +30,7 @@ from spacemaker.application.transfer_session import (
 	EMPTY_TRANSFER_FOLDER_MESSAGE,
 	EmptyTransferFolderError,
 )
+from spacemaker.application.transfer_text import TransferTextOutcome
 from spacemaker.bootstrap.paths import display_user_path
 from spacemaker.domain.app_module import AppModule, LanSessionKind
 from spacemaker.domain.connection import ConnectionMethod
@@ -35,7 +38,14 @@ from spacemaker.domain.download_all import DownloadAllItem, DownloadAllKind
 from spacemaker.domain.extract_control import ExtractJobControl
 from spacemaker.domain.jobs import JobPhase
 from spacemaker.domain.library import JobProgress, TransferMode
-from spacemaker.domain.transfer_session import TransferOrigin, TransferSessionItem
+from spacemaker.domain.transfer_session import (
+	TransferIngestDisposition,
+	TransferItemKind,
+	TransferOrigin,
+	TransferSessionItem,
+	next_suffixed_display_name,
+)
+from spacemaker.domain.transfer_text import find_text_duplicate
 from spacemaker.domain.ui_mode import UiMode
 from spacemaker.domain.usb_file_transfer import default_transfer_folders
 
@@ -79,7 +89,7 @@ class LanSessionMixin:
 			return False
 		with self._wifi_token_lock:
 			return (
-				self._lan_session_kind is LanSessionKind.TRANSFER_FILES
+				self._lan_session_kind is LanSessionKind.TRANSFERS
 				and bool(self._transfer_session_token)
 				and secrets.compare_digest(self._transfer_session_token, token)
 			)
@@ -113,7 +123,7 @@ class LanSessionMixin:
 	def _clear_transfer_session(self: AppServices) -> None:
 		with self._wifi_token_lock:
 			self._transfer_session_token = ""
-			if self._lan_session_kind is LanSessionKind.TRANSFER_FILES:
+			if self._lan_session_kind is LanSessionKind.TRANSFERS:
 				self._lan_session_kind = LanSessionKind.NONE
 		self._wipe_transfer_staging()
 
@@ -170,8 +180,8 @@ class LanSessionMixin:
 			self._clear_share_session()
 		elif module is AppModule.USB_FILE_TRANSFER:
 			self.reconcile_device_selection(ConnectionMethod.ADB)
-		elif module is AppModule.TRANSFER_FILES:
-			self.start_transfer_files_session()
+		elif module is AppModule.TRANSFERS:
+			self.start_transfers_session()
 
 	def leave_module_for_home(self: AppServices) -> None:
 		self.stop_active_lan_session()
@@ -184,17 +194,17 @@ class LanSessionMixin:
 			self.session.transfer_extra_paths = []
 			self.session.extract_extra_paths = []
 
-	def start_transfer_files_session(self: AppServices) -> None:
+	def start_transfers_session(self: AppServices) -> None:
 
 		self._wipe_transfer_staging()
 		self._transfer_staging_root = tempfile.mkdtemp(prefix="spacemaker-transfer-")
 		token = secrets.token_urlsafe(24)
 		with self._wifi_token_lock:
 			self._transfer_session_token = token
-			self._lan_session_kind = LanSessionKind.TRANSFER_FILES
+			self._lan_session_kind = LanSessionKind.TRANSFERS
 		self.push_state()
 
-	def transfer_manifest(self: AppServices, token: str) -> list[dict[str, str]]:
+	def transfer_manifest(self: AppServices, token: str) -> list[dict[str, object]]:
 		if not self.transfer_token_valid(token):
 			return []
 		with self._transfer_lock:
@@ -217,7 +227,7 @@ class LanSessionMixin:
 			raise ValueError("file_id required")
 		with self._wifi_token_lock:
 			token = self._transfer_session_token
-			active = self._lan_session_kind is LanSessionKind.TRANSFER_FILES and bool(token)
+			active = self._lan_session_kind is LanSessionKind.TRANSFERS and bool(token)
 		if not active:
 			raise PermissionError("transfer session ended")
 		with self._transfer_lock:
@@ -236,6 +246,59 @@ class LanSessionMixin:
 			"saved_path_display": display_user_path(saved.saved_path),
 		}
 
+	def _transfer_session_active(self: AppServices) -> bool:
+		with self._wifi_token_lock:
+			return self._lan_session_kind is LanSessionKind.TRANSFERS and bool(self._transfer_session_token)
+
+	def add_transfer_text(self: AppServices, text: str, origin: TransferOrigin) -> TransferTextOutcome:
+		"""Stage a pasted message as a TEXT row; raises TransferTextError (bad text) or PermissionError (ended)."""
+		if not self._transfer_session_active():
+			raise PermissionError("transfer session ended")
+		staging = self._transfer_staging_root
+		if not staging:
+			raise PermissionError("transfer session ended")
+		with self._transfer_lock:
+			existing = list(self._transfer_items)
+		outcome = self.stage_text_message.stage(
+			staging,
+			file_id=self._next_transfer_file_id(),
+			text=text,
+			received_at=datetime.now(),
+			origin=origin,
+			existing=existing,
+		)
+		staged_now = outcome.disposition is TransferIngestDisposition.ADDED
+		result = outcome
+		discard_staged = False
+		with self._transfer_lock:
+			ended = not self._transfer_session_active()
+			if not ended and staged_now:
+				duplicate = find_text_duplicate(self._transfer_items, outcome.item.content_hash)
+				if duplicate is None:
+					item = outcome.item
+					taken = {row.display_name for row in self._transfer_items}
+					if item.display_name in taken:
+						item = replace(item, display_name=next_suffixed_display_name(item.display_name, taken))
+						result = TransferTextOutcome(outcome.disposition, item)
+					self._transfer_items.append(item)
+				else:
+					result = TransferTextOutcome(TransferIngestDisposition.SKIPPED_DUPLICATE, duplicate)
+					discard_staged = True
+		if staged_now and (ended or discard_staged):
+			self.filesystem.delete_file(outcome.item.staged_path)
+		if ended:
+			raise PermissionError("transfer session ended")
+		self.push_state()
+		return result
+
+	def read_transfer_text(self: AppServices, file_id: str) -> str:
+		"""UTF-8 text of a TEXT row in the current session; FileNotFoundError when unknown, not text or missing."""
+		with self._transfer_lock:
+			item = next((row for row in self._transfer_items if row.file_id == file_id), None)
+		if item is None or item.kind is not TransferItemKind.TEXT:
+			raise FileNotFoundError("transfer item not found")
+		return Path(item.staged_path).read_bytes().decode("utf-8")
+
 	def transfer_download_all(self: AppServices, token: str) -> Path:
 		"""Zip every transfer item into a temp file; the caller deletes it. Raises PermissionError when ended."""
 		if not self.transfer_token_valid(token):
@@ -246,7 +309,7 @@ class LanSessionMixin:
 		"""Desktop Download all: save the transfer zip into Documents/SpaceMaker (loopback)."""
 		with self._wifi_token_lock:
 			token = self._transfer_session_token
-			active = self._lan_session_kind is LanSessionKind.TRANSFER_FILES and bool(token)
+			active = self._lan_session_kind is LanSessionKind.TRANSFERS and bool(token)
 		if not active:
 			raise PermissionError("transfer session ended")
 		zip_path = self._build_transfer_zip()

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bindAddMenus } from "../src/lan.ts";
 
@@ -18,6 +19,20 @@ function setup(): { button: HTMLElement; menu: HTMLElement; item: HTMLElement } 
 describe("add menu", () => {
 	beforeEach(() => {
 		document.body.innerHTML = "";
+	});
+
+	it("given the index page when read then the Message item is only in the Transfers add menu", () => {
+		// given
+		const html = readFileSync("src/spacemaker/adapters/inbound/web/static/index.html", "utf8");
+		const page = new DOMParser().parseFromString(html, "text/html");
+		// when
+		const items = Array.from(page.querySelectorAll("#btn-transfer-add-message"));
+		// then
+		expect(items).toHaveLength(1);
+		expect(items[0]?.closest(".add-menu")?.parentElement?.querySelector("#btn-transfer-add")).not.toBeNull();
+		expect(
+			page.querySelector("#btn-share-add-files")?.closest(".add-menu")?.querySelector("#btn-transfer-add-message"),
+		).toBeNull();
 	});
 
 	it("given a closed menu when the button is clicked then it opens and flags aria-expanded", () => {

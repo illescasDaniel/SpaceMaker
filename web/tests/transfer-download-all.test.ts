@@ -9,7 +9,7 @@ function snapshot(count: number): AppSnapshot {
 		kind: "file",
 		origin: "phone",
 	}));
-	return { transfer_files_session: { active: true, items } } as unknown as AppSnapshot;
+	return { transfers_session: { active: true, items } } as unknown as AppSnapshot;
 }
 
 function button(): HTMLButtonElement {

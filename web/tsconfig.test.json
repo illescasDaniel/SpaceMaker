@@ -3,7 +3,14 @@
 	"compilerOptions": {
 		"rootDir": "..",
 		"noEmit": true,
-		"types": ["node"]
+		"types": [
+			"node"
+		]
 	},
-	"include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.mts"]
+	"include": [
+		"src/**/*.ts",
+		"tests/**/*.ts",
+		"vitest.config.mts",
+		"e2e/**/*.ts"
+	]
 }
