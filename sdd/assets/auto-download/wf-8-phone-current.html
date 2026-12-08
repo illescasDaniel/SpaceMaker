@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone page: current, no change</title>
+<link rel="stylesheet" href="../../../src/spacemaker/adapters/inbound/web/static/vendor/fontawesome/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../src/spacemaker/adapters/inbound/web/static/vendor/fontawesome/css/solid.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;width:400px;font:14px/1.4 system-ui,sans-serif;background:#eef0f4;color:#1d2330}
+.phone{background:#fff;border:1px solid #d5d9e0;border-radius:24px;padding:14px 14px 18px;width:372px;margin:0 auto}
+.logo{font-size:20px;font-weight:700;margin:4px 0 2px}.logo span{color:#2f6fe4}
+.sub{margin:0 0 4px;color:#3c4658;font-size:13px}
+.ephemeral{margin:0 0 8px;font-size:11px;color:#5b6475}
+.count{font-size:12px;color:#5b6475;margin:0 0 8px}
+.card{border:1px solid #e1e5eb;border-radius:12px;padding:10px;margin-bottom:10px}
+.label{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#5b6475;margin:0 0 6px}
+.btn{height:40px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #c3c9d4;background:#eef1f5;border-radius:10px;font-weight:600;font-size:14px;color:#1d2330}
+.btn.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}
+.file{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #e1e5eb}
+.file:first-of-type{border-top:0}
+.nb{min-width:0}
+.fname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ffrom{font-size:12px;color:#5b6475}
+.preview{font-size:12px;color:#3c4658;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.ib{width:38px;height:38px;flex-shrink:0;border:1px solid #c3c9d4;background:#eef1f5;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#1d2330;font-size:15px}
+.acts{display:flex;gap:6px;flex-shrink:0}
+.zip{margin-top:6px;height:38px;width:100%;border:1px solid #c3c9d4;background:#fff;border-radius:10px;font-weight:600;font-size:13px;color:#1d4fa8;display:flex;align-items:center;justify-content:center}
+.legend{font-size:12px;color:#5b6475;margin:12px 4px 0;line-height:1.5}
+.tag{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;background:#eef1f5;color:#5b6475;margin-left:4px}
+</style>
+</head>
+<body>
+<section class="phone" aria-label="Phone transfer page, current">
+  <p class="logo">Space<span>Maker</span></p>
+  <p class="sub">Upload and download in this shared session.</p>
+  <p class="ephemeral">Everything here is temporary — when the PC closes Transfers, these files are deleted.</p>
+  <p class="count">3 items in session</p>
+  <div class="card">
+    <p class="label">Upload</p>
+    <button class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Choose files or folder</button>
+  </div>
+  <div class="card">
+    <p class="label">Session files</p>
+    <div class="file"><div class="nb"><div class="fname">report.pdf</div><div class="ffrom">from PC</div></div><div class="acts"><button class="ib" type="button" aria-label="Download" title="Download"><i class="fa-solid fa-download"></i></button></div></div>
+    <div class="file"><div class="nb"><div class="fname">holiday.jpg</div><div class="ffrom">from Phone</div></div><div class="acts"><button class="ib" type="button" aria-label="Download" title="Download"><i class="fa-solid fa-download"></i></button></div></div>
+    <div class="file"><div class="nb"><div class="fname">Message 16-40.txt</div><div class="ffrom">from Phone</div><div class="preview">help me find the receipt</div></div><div class="acts"><button class="ib" type="button" aria-label="Copy message" title="Copy message"><i class="fa-solid fa-copy"></i></button><button class="ib" type="button" aria-label="Show full text" title="Show full text"><i class="fa-solid fa-expand"></i></button><button class="ib" type="button" aria-label="Download" title="Download"><i class="fa-solid fa-download"></i></button></div></div>
+    <button class="zip" type="button">Download all (.zip)</button>
+  </div>
+  <p class="legend">Current page, no change in this feature (design: phone page unchanged). Phones have no switch, no save folder and no eye. The Download buttons fetch the file from the PC.</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transfers: errors F1 to F3</title>
+<link rel="stylesheet" href="../../../src/spacemaker/adapters/inbound/web/static/vendor/fontawesome/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../src/spacemaker/adapters/inbound/web/static/vendor/fontawesome/css/solid.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;width:880px;font:14px/1.45 system-ui,sans-serif;background:#eef0f4;color:#1d2330}
+.screen{position:relative;background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:14px 18px 18px;min-height:600px}
+.crumb{font-size:12px;color:#5b6475;margin-bottom:4px}
+h1{font-size:20px;margin:0 0 12px;font-weight:600}
+.caption{font-size:11px;letter-spacing:.05em;color:#5b6475;margin:0 0 6px;text-transform:uppercase}
+.settings{border:1px solid #e1e5eb;border-radius:10px;padding:8px 12px;margin-bottom:10px;background:#fafbfc}
+.setrow{display:flex;align-items:center;gap:12px;min-height:40px}
+.setrow+.setrow{border-top:1px solid #e1e5eb}
+.setlabel{width:112px;font-weight:600;flex-shrink:0}
+.switch{display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.track{width:40px;height:22px;border-radius:11px;background:#c3c9d4;position:relative;display:inline-block;flex-shrink:0}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.track.on{background:#2f6fe4}.track.on::after{left:21px}
+.hint{font-size:12px;color:#5b6475}
+.field{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.input{flex:1;height:34px;border:1px solid #c3c9d4;border-radius:8px;padding:0 10px;display:flex;align-items:center;font:13px ui-monospace,monospace;background:#fff;white-space:nowrap;overflow:hidden}
+.input.focus{border:2px solid #2f6fe4;padding:0 9px}
+.btn{height:34px;display:inline-flex;align-items:center;gap:6px;border:1px solid #c3c9d4;background:#eef1f5;border-radius:8px;padding:0 12px;font-weight:600;font-size:13px;color:#1d2330;white-space:nowrap;flex-shrink:0}
+.btn.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}
+.btn.link{background:transparent;border-color:transparent;color:#1d4fa8;font-weight:600;padding:0 4px}
+.add{display:flex;gap:8px;margin:4px 0 10px}
+.list{border:1px solid #e1e5eb;border-radius:10px;overflow:hidden}
+.item{padding:10px 12px;border-top:1px solid #e1e5eb}
+.item:first-child{border-top:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.name{font-weight:600}
+.meta{font-size:12px;color:#5b6475;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:1px}
+.preview{font-size:13px;margin-top:3px;color:#1d2330}
+.actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.iconbtn{width:34px;height:34px;border:1px solid #c3c9d4;background:#eef1f5;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#1d2330}
+.iconbtn.open{color:#1b6b35;background:#e8f6ec;border-color:#9fd3ae}
+.iconbtn.retry{color:#8a1c12;background:#fdecea;border-color:#f0b4ad}
+.iconbtn.muted{color:#8a93a3;background:#f4f5f7}
+.progress{margin-top:8px}
+.bar{height:6px;background:#e1e5eb;border-radius:3px;overflow:hidden}
+.bar span{display:block;height:100%;background:#2f6fe4;border-radius:3px}
+.bar.queued span{background:#b8bfcc}
+.prow{display:flex;justify-content:space-between;font-size:12px;color:#5b6475;margin-top:4px}
+.tag{font-size:12px;border-radius:999px;padding:2px 9px;background:#eef1f5;color:#5b6475;white-space:nowrap}
+.tag.ok{background:#e3f5e8;color:#1b6b35}
+.tag.bad{background:#fdecea;color:#8a1c12}
+.tag.wait{background:#fff4df;color:#7a4b00}
+.banner{border-radius:8px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}
+.banner.bad{background:#fdecea;color:#8a1c12}
+.banner.info{background:#e8f0fd;color:#1d4fa8}
+.note{font-size:12px;color:#5b6475;margin:8px 2px 0}
+.overlay{position:absolute;inset:0;background:rgba(20,26,38,.38);border-radius:12px;display:flex;align-items:center;justify-content:center}
+.dialog{background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:18px 20px;width:480px}
+.dialog h2{font-size:17px;margin:0 0 6px;font-weight:600}
+.dialog p{margin:0 0 10px;color:#3c4658}
+.dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.dialog ul{margin:6px 0 0;padding-left:18px;color:#3c4658;font-size:13px}
+.tree{border:1px solid #d5d9e0;border-radius:8px;padding:8px;font-size:13px;height:190px;background:#fff}
+.tree div{padding:5px 8px;border-radius:6px}
+.tree .sel{background:#e8f0fd;color:#1d4fa8;font-weight:600}
+.tree .dim{color:#8a93a3}
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2330;color:#fff;border-radius:8px;padding:9px 14px;font-size:13px;display:flex;gap:12px;align-items:center}
+.toast .btn{background:transparent;color:#9fc3ff;border-color:transparent;height:auto;padding:0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#5b6475;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<section class="screen">
+<div class="crumb">Home / Transfers</div>
+<h1>Transfers</h1>
+<p class="caption">Errors · the item stays in the list with its reason and a retry</p>
+<div class="settings">
+  <div class="setrow"><span class="setlabel">Auto-download</span><span class="switch"><span class="track on"></span></span><span class="hint">New items from other devices are saved here automatically.</span></div>
+  <div class="setrow"><span class="setlabel">Save folder</span>
+    <div class="field"><div class="input">~/Documents/SpaceMaker</div><button class="btn" type="button"><i class="fa-solid fa-folder-open"></i> Choose folder…</button></div>
+  </div>
+</div>
+<div class="banner bad" role="alert"><span><i class="fa-solid fa-circle-exclamation"></i> Save folder is not writable: <b>~/Documents/SpaceMaker</b>. Nothing new was saved.</span><button class="btn" type="button"><i class="fa-solid fa-folder-open"></i> Choose folder…</button></div>
+<div class="add"><button class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Add ▾</button></div>
+<div class="list">
+  <div class="item"><div class="row"><div><div class="name">Notes.docx</div><div class="meta"><span>from Phone</span><span class="tag bad"><i class="fa-solid fa-circle-exclamation"></i> Not saved: folder not writable</span></div></div><div class="actions"><button class="iconbtn retry" type="button" aria-label="Retry save" title="Retry save"><i class="fa-solid fa-rotate-right"></i></button></div></div></div>
+  <div class="item"><div class="row"><div><div class="name">clip.mov</div><div class="meta"><span>from Phone</span><span class="tag bad"><i class="fa-solid fa-circle-exclamation"></i> Not saved: not enough disk space</span></div></div><div class="actions"><button class="iconbtn retry" type="button" aria-label="Retry save" title="Retry save"><i class="fa-solid fa-rotate-right"></i></button></div></div><div class="progress"><div class="bar"><span style="width:44%"></span></div><div class="prow"><span>Stopped at 44% and the partial file was removed</span><span>—</span></div></div></div>
+  <div class="item"><div class="row"><div><div class="name">holiday.jpg</div><div class="meta"><span>from Phone</span><span class="tag ok"><i class="fa-solid fa-circle-check"></i> Saved</span></div></div><div class="actions"><button class="iconbtn open" type="button" aria-label="Open saved file" title="Open saved file"><i class="fa-solid fa-eye"></i></button></div></div></div>
+  <div class="item"><div class="row"><div><div class="name">report.pdf</div><div class="meta"><span>from PC</span><span class="tag">Not downloaded</span></div></div><div class="actions"><button class="iconbtn " type="button" aria-label="Download" title="Download"><i class="fa-solid fa-download"></i></button></div></div></div>
+</div>
+<div class="toast" role="status"><span>Could not open holiday.jpg. Open the save folder instead.</span><button class="btn" type="button">Open folder</button></div>
+</section>
+</body>
+</html>

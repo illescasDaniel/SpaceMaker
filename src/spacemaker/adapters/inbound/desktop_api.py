@@ -69,6 +69,21 @@ class DesktopApi:
 			return normalize_library_root(str(first))
 		return ""
 
+	def choose_transfer_save_folder(self, current: str = "") -> str:
+		"""Folder dialog for the transfers save folder. Returns the chosen path, or ``current`` when cancelled."""
+		from spacemaker.bootstrap.paths import documents_directory
+
+		windows = webview.windows
+		if not windows:
+			return current
+		start = (current or "").strip()
+		directory = start if start and Path(start).is_dir() else str(documents_directory())
+		result = windows[0].create_file_dialog(webview.FileDialog.FOLDER, directory=directory)
+		if result:
+			first = result[0] if isinstance(result, (list, tuple)) else result
+			return normalize_library_root(str(first))
+		return current
+
 	def choose_library_folder(self, current: str = "") -> str:
 		windows = webview.windows
 		if not windows:

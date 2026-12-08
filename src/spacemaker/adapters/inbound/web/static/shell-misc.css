@@ -92,6 +92,7 @@
 			align-items: center;
 			justify-content: space-between;
 			gap: 0.75rem;
+			flex-wrap: wrap;
 			padding: 0.65rem 0.85rem;
 			border-bottom: 1px solid var(--border);
 			font-size: 0.9rem;
@@ -150,6 +151,134 @@
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
+		}
+
+		/* Progress under a row being saved (auto-download or Download): a full-width line below the row. */
+		.transfer-save-progress {
+			flex-basis: 100%;
+			display: flex;
+			align-items: center;
+			gap: 0.6rem;
+			font-size: 0.75rem;
+			color: var(--muted);
+		}
+
+		.transfer-save-bar {
+			flex: 1;
+			height: 0.35rem;
+			border-radius: 999px;
+			background: var(--border);
+			overflow: hidden;
+		}
+
+		.transfer-save-bar > span {
+			display: block;
+			height: 100%;
+			background: var(--accent, #2563eb);
+			transition: width 0.2s ease;
+		}
+
+		.transfer-save-progress.queued .transfer-save-bar > span {
+			width: 0 !important;
+		}
+
+		.transfer-save-percent {
+			min-width: 3.5rem;
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+		}
+
+		/* Failure reason under a row (reserved line, like the copy notice). */
+		.transfer-save-note {
+			margin: 0;
+			font-size: 0.75rem;
+			color: var(--danger, #b91c1c);
+		}
+
+		/* Save settings above the Add button. */
+		.transfer-save-settings {
+			margin: 0 0 0.85rem;
+		}
+
+		.transfer-save-settings[hidden] {
+			display: none;
+		}
+
+		.transfer-save-auto-row {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			margin: 0 0 0.85rem;
+			font-size: 0.92rem;
+			cursor: pointer;
+		}
+
+		.transfer-save-auto-row input[type="checkbox"] {
+			width: 1.05rem;
+			height: 1.05rem;
+			accent-color: var(--accent);
+			flex-shrink: 0;
+		}
+
+		.transfer-save-auto-row .hint {
+			font-size: 0.8rem;
+			color: var(--muted);
+		}
+
+		.transfer-save-folder-label {
+			margin: 0;
+		}
+
+		.transfer-save-settings .label-row {
+			margin-bottom: 0.35rem;
+		}
+
+		.transfer-save-settings .library-row {
+			flex-wrap: wrap;
+		}
+
+		.transfer-save-settings .library-row .field {
+			flex: 1 1 14rem;
+		}
+
+		/* Switch-on dialog: waiting items. */
+		.transfer-save-dialog-overlay {
+			position: fixed;
+			inset: 0;
+			display: grid;
+			place-items: center;
+			background: rgb(0 0 0 / 0.35);
+			z-index: 1000;
+		}
+
+		.transfer-save-dialog {
+			background: var(--surface);
+			color: var(--text, inherit);
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			padding: 1rem 1.1rem;
+			max-width: min(90vw, 22rem);
+		}
+
+		.transfer-save-dialog-actions {
+			display: flex;
+			justify-content: flex-end;
+			gap: 0.5rem;
+			margin-top: 0.85rem;
+		}
+
+		/* Save problem banner (failed Download, folder not found, could not open). */
+		.transfer-save-problem {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+			margin: 0 0 0.6rem;
+			padding: 0.5rem 0.7rem;
+			border: 1px solid var(--danger, #b91c1c);
+			border-radius: var(--radius);
+			font-size: 0.85rem;
 		}
 
 		.tip {

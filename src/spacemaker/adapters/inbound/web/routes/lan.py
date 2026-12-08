@@ -21,6 +21,7 @@ from spacemaker.application.file_share_manifest import EmptyShareSelectionError
 from spacemaker.application.transfer_session import EmptyTransferFolderError
 from spacemaker.bootstrap.services import AppServices
 from spacemaker.domain.download_all import DownloadAllBuildError, DownloadAllKind, NothingToDownloadError
+from spacemaker.domain.transfer_save import TransferSaveFailedError
 from spacemaker.domain.transfer_session import TransferOrigin
 from spacemaker.domain.transfer_text import TransferTextError
 from spacemaker.domain.upload_paths import is_safe_upload_relative_path
@@ -60,6 +61,9 @@ def build_lan_router(services: AppServices) -> APIRouter:
 			raise HTTPException(status_code=403, detail=str(exc)) from exc
 		except FileNotFoundError as exc:
 			raise HTTPException(status_code=404, detail=str(exc)) from exc
+		except TransferSaveFailedError as exc:
+			failure = exc.failure.value if exc.failure else None
+			raise HTTPException(status_code=409, detail={"message": "Not saved", "failure": failure}) from exc
 
 	@router.post("/api/transfer/save-all")
 	def transfer_save_all(request: Request) -> dict[str, str]:

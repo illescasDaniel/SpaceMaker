@@ -75,6 +75,19 @@ class SettingsBody(BaseModel):
 	usb_transfer_destination: str | None = None
 
 
+class TransferOpenFileBody(BaseModel):
+	file_id: str
+
+
+class TransferSaveSettingsBody(BaseModel):
+	auto_download: bool | None = None
+	folder: str | None = None
+
+
+class TransferCancelSaveBody(BaseModel):
+	file_id: str
+
+
 class UsbTransferExtrasBody(BaseModel):
 	paths: list[str] = []
 

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from spacemaker.adapters.inbound.web.session import AppSession
 from spacemaker.adapters.outbound.device.factory import device_repository_for
+from spacemaker.adapters.outbound.file_opener import SystemFileOpener
 from spacemaker.adapters.outbound.filesystem.local import LocalFileSystem
 from spacemaker.adapters.outbound.filesystem.send2trash_trash import SystemTrash
 from spacemaker.adapters.outbound.filesystem.sha256_hasher import Sha256ContentHasher
@@ -30,6 +31,7 @@ from spacemaker.adapters.outbound.security.monotonic_clock import MonotonicClock
 from spacemaker.adapters.outbound.security.scrypt_crypto import ScryptPasscodeCrypto
 from spacemaker.adapters.outbound.tools.catalog_installer import CatalogToolInstaller
 from spacemaker.adapters.outbound.tools.compression_capability import ManagedCompressionTools
+from spacemaker.adapters.outbound.transfer_file_copier import ChunkedTransferFileCopier
 from spacemaker.application.clear_browser_cache import ClearBrowserCache
 from spacemaker.application.clear_user_preferences import ClearUserPreferences
 from spacemaker.application.convert_media import ConvertMedia
@@ -56,6 +58,8 @@ from spacemaker.application.receive_uploaded_documents import ReceiveUploadedDoc
 from spacemaker.application.receive_uploaded_media import ReceiveUploadedMedia
 from spacemaker.application.reset_library import ResetLibrary
 from spacemaker.application.sync_gallery_index import SyncGalleryIndex
+from spacemaker.application.transfer_auto_save import TransferAutoSave
+from spacemaker.application.transfer_save_folder import TransferSaveFolder
 from spacemaker.application.transfer_session import (
 	SaveTransferItemToDocuments,
 	StageTransferItem,
@@ -204,6 +208,22 @@ class AppServices(SnapshotMixin, LanSessionMixin, JobsMixin, UsbBrowseMixin):
 		self.stage_transfer = StageTransferItem(self.filesystem, self.content_hasher)
 		self.stage_text_message = StageTextMessage(self.filesystem, self.content_hasher, self.stage_transfer)
 		self.save_transfer_to_documents = SaveTransferItemToDocuments(self.filesystem)
+		# Transfer save folder (custom or default root) and auto-download. The default root is read
+		# lazily so tests and the composition root can point it elsewhere after construction.
+		self.transfer_save_folder = TransferSaveFolder(
+			preferences=self.user_preferences,
+			default_root=lambda: self._documents_receive_root,
+			filesystem=self.filesystem,
+			opener=SystemFileOpener(),
+		)
+		self.transfer_auto_save = TransferAutoSave(
+			copier=ChunkedTransferFileCopier(),
+			folder=self.transfer_save_folder,
+			name_for=self._reserve_transfer_save_destination,
+			publish=self._publish_transfer_save,
+			clock_ms=lambda: int(time.monotonic() * 1000),
+			start=lambda job: threading.Thread(target=job, name="transfer-save", daemon=True).start(),
+		)
 		self._documents_receive_root = default_documents_receive_root()
 		# Batch zips never survive an app restart (spec: gallery-batch).
 		self.sweep_batch_exports(expire_all=True)

@@ -23,6 +23,7 @@ export interface PywebviewApi {
 	choose_library_folder?: (current: string) => Promise<string | null> | string | null;
 	choose_files?: (current: string) => Promise<string[] | null> | string[] | null;
 	choose_share_folder?: (current: string) => Promise<string | null> | string | null;
+	choose_transfer_save_folder?: (current: string) => Promise<string | null> | string | null;
 	share_folder_file_count?: (folder: string) => Promise<number> | number;
 	save_download?: (url: string, suggestedName: string) => Promise<string> | string;
 	download_progress?: (downloadId: string) => Promise<DesktopDownloadProgress> | DesktopDownloadProgress;
@@ -201,6 +202,22 @@ export interface TransferSaveResult {
 	saved_path_display: string;
 }
 
+/** `transfer_save` in the snapshot: where transfer saves go, the auto-download switch, waiting items and per-item save state. */
+export interface TransferSaveSnapshot {
+	folder: string;
+	auto_download: boolean;
+	waiting: string[];
+	items: Record<string, TransferSaveItem>;
+}
+
+export interface TransferSaveItem {
+	state: "queued" | "saving" | "saved" | "failed" | "cancelled";
+	bytes_done: number;
+	bytes_total: number;
+	failure: string | null;
+	saved: boolean;
+}
+
 /** Shape shared by the receive-files / send-files / transfers LAN session snapshots
  * (`spacemaker.bootstrap.services.snapshots`'s `_receive_files_snapshot` / `_file_share_snapshot` /
  * `_transfers_snapshot`); each call site only sets the fields relevant to that session kind. */
@@ -301,6 +318,7 @@ export interface AppSnapshot {
 	receive_files_session?: LanSessionSnapshot;
 	file_share?: LanSessionSnapshot;
 	transfers_session?: LanSessionSnapshot;
+	transfer_save?: TransferSaveSnapshot;
 	documents_receive_root?: string;
 	documents_receive_root_display?: string;
 	documents_receive_file_count?: number;

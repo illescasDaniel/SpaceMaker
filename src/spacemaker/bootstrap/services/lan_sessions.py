@@ -38,6 +38,9 @@ from spacemaker.domain.download_all import DownloadAllItem, DownloadAllKind
 from spacemaker.domain.extract_control import ExtractJobControl
 from spacemaker.domain.jobs import JobPhase
 from spacemaker.domain.library import JobProgress, TransferMode
+from spacemaker.domain.transfer_save import (
+	TransferSaveProgress,
+)
 from spacemaker.domain.transfer_session import (
 	TransferIngestDisposition,
 	TransferItemKind,
@@ -121,6 +124,8 @@ class LanSessionMixin:
 			shutil.rmtree(root, ignore_errors=True)
 
 	def _clear_transfer_session(self: AppServices) -> None:
+		# Running saves finish (they already hold their source); queued ones stop (F5, S9).
+		self.transfer_auto_save.session_ended()
 		with self._wifi_token_lock:
 			self._transfer_session_token = ""
 			if self._lan_session_kind is LanSessionKind.TRANSFERS:
@@ -198,6 +203,7 @@ class LanSessionMixin:
 
 		self._wipe_transfer_staging()
 		self._transfer_staging_root = tempfile.mkdtemp(prefix="spacemaker-transfer-")
+		self.transfer_auto_save.session_started()
 		token = secrets.token_urlsafe(24)
 		with self._wifi_token_lock:
 			self._transfer_session_token = token
@@ -234,17 +240,52 @@ class LanSessionMixin:
 			item = next((row for row in self._transfer_items if row.file_id == fid), None)
 		if item is None or not Path(item.staged_path).is_file():
 			raise FileNotFoundError("transfer item not found")
-		Path(self._documents_receive_root).mkdir(parents=True, exist_ok=True)
-		saved = self.save_transfer_to_documents.save(
-			staged_path=item.staged_path,
-			display_name=item.display_name,
-			documents_root=self._documents_receive_root,
-		)
+		saved_path = self.transfer_auto_save.save_and_wait(fid, item.staged_path, item.display_name)
 		return {
-			"saved_path": saved.saved_path,
-			"saved_name": saved.saved_name,
-			"saved_path_display": display_user_path(saved.saved_path),
+			"saved_path": saved_path,
+			"saved_name": Path(saved_path).name,
+			"saved_path_display": display_user_path(saved_path),
 		}
+
+	def _reserve_transfer_save_destination(self: AppServices, folder: str, display_name: str) -> str:
+		"""Name for a transfer save in the save folder; never overwrites (S14)."""
+		return self.save_transfer_to_documents.reserve_destination(folder, display_name)
+
+	def _publish_transfer_save(self: AppServices, progress: TransferSaveProgress) -> None:
+		"""Progress from a save thread: the page state carries it (see ``_transfer_save_snapshot``)."""
+		self.push_state()
+
+	def _notify_transfer_auto_save(self: AppServices, item: TransferSessionItem, origin: TransferOrigin) -> None:
+		"""Every new item is offered to auto-save; only other devices' items save without a click (S1–S4)."""
+		self.transfer_auto_save.enqueue_received(item.file_id, item.staged_path, item.display_name, origin)
+
+	def _transfer_save_snapshot(self: AppServices) -> dict[str, object]:
+		progress = self.transfer_auto_save.progress_snapshot()
+		return {
+			"folder": self.transfer_save_folder.folder(),
+			"auto_download": self.transfer_save_folder.auto_download_enabled(),
+			"waiting": self.transfer_auto_save.waiting_ids(),
+			"items": {
+				file_id: {
+					"state": row.state.value,
+					"bytes_done": row.bytes_done,
+					"bytes_total": row.bytes_total,
+					"failure": row.failure.value if row.failure else None,
+					"saved": self.transfer_auto_save.saved_path(file_id) is not None,
+				}
+				for file_id, row in progress.items()
+			},
+		}
+
+	def open_transfer_saved_file(self: AppServices, file_id: str) -> None:
+		"""Eye button: open a saved item (desktop only). FileNotFoundError when it was never saved here."""
+		saved = self.transfer_auto_save.saved_path(file_id)
+		if saved is None:
+			raise FileNotFoundError("transfer item is not saved")
+		self.transfer_save_folder.open_saved_file(saved)
+
+	def open_transfer_save_folder(self: AppServices) -> None:
+		self.transfer_save_folder.open_folder()
 
 	def _transfer_session_active(self: AppServices) -> bool:
 		with self._wifi_token_lock:
@@ -288,6 +329,8 @@ class LanSessionMixin:
 			self.filesystem.delete_file(outcome.item.staged_path)
 		if ended:
 			raise PermissionError("transfer session ended")
+		if result.disposition is TransferIngestDisposition.ADDED:
+			self._notify_transfer_auto_save(result.item, origin)
 		self.push_state()
 		return result
 
@@ -314,11 +357,10 @@ class LanSessionMixin:
 			raise PermissionError("transfer session ended")
 		zip_path = self._build_transfer_zip()
 		try:
-			Path(self._documents_receive_root).mkdir(parents=True, exist_ok=True)
 			saved = self.save_transfer_to_documents.save(
 				staged_path=str(zip_path),
 				display_name=DownloadAllKind.TRANSFER.zip_filename,
-				documents_root=self._documents_receive_root,
+				documents_root=self.transfer_save_folder.folder(),
 			)
 		finally:
 			zip_path.unlink(missing_ok=True)
@@ -376,6 +418,7 @@ class LanSessionMixin:
 		if outcome.disposition.value == "added" and outcome.item is not None:
 			with self._transfer_lock:
 				self._transfer_items.append(outcome.item)
+			self._notify_transfer_auto_save(outcome.item, origin)
 			self.push_state()
 			return outcome.item
 		self.push_state()
@@ -431,6 +474,7 @@ class LanSessionMixin:
 			if outcome.disposition.value == "added" and outcome.item is not None:
 				with self._transfer_lock:
 					self._transfer_items.append(outcome.item)
+				self._notify_transfer_auto_save(outcome.item, origin)
 			self.push_state()
 			return outcome.item
 		finally:
@@ -473,6 +517,7 @@ class LanSessionMixin:
 					if outcome.disposition.value == "added" and outcome.item is not None:
 						with self._transfer_lock:
 							self._transfer_items.append(outcome.item)
+						self._notify_transfer_auto_save(outcome.item, TransferOrigin.PC)
 				except EmptyTransferFolderError:
 					had_empty_folder = True
 					Path(zip_temp).unlink(missing_ok=True)
@@ -496,6 +541,7 @@ class LanSessionMixin:
 					if outcome.disposition.value == "added" and outcome.item is not None:
 						with self._transfer_lock:
 							self._transfer_items.append(outcome.item)
+						self._notify_transfer_auto_save(outcome.item, TransferOrigin.PC)
 				except Exception:
 					temp_path.unlink(missing_ok=True)
 					raise

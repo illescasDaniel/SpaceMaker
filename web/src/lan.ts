@@ -13,7 +13,15 @@ import {
 	sendErrorFor,
 	textRowParts,
 } from "./transfer-message.ts";
-import type { AppSnapshot, TransferItem, TransferSaveResult } from "./types.ts";
+import {
+	failureNoteElement,
+	failureText,
+	progressBarElement,
+	type SaveRowKind,
+	saveRowKind,
+} from "./transfer-save-progress.ts";
+import { showTransferSaveProblem, updateTransferSaveSettings } from "./transfer-save-settings.ts";
+import type { AppSnapshot, TransferItem, TransferSaveItem, TransferSaveResult } from "./types.ts";
 import { setUrlField } from "./url-field.ts";
 
 /** Full texts already fetched with "Show full text", kept so list re-renders do not collapse them. */
@@ -248,13 +256,23 @@ function hideTransferSaveTip(): void {
 		actions.hidden = true;
 	}
 }
+/** Error text for a save request: a 409 carries the design failure ID, shown as its plain message. */
+function saveErrorText(err: unknown, fallback: string): string {
+	if (err instanceof ApiError && err.status === 409 && err.detail && typeof err.detail === "object") {
+		const failure = (err.detail as { failure?: unknown }).failure;
+		if (typeof failure === "string") {
+			return failureText(failure);
+		}
+	}
+	return errorMessage(err, fallback);
+}
 function saveTransferItemToDocuments(fileId: string): Promise<void> {
 	return apiSend<TransferSaveResult>("POST", "/api/transfer/save", { file_id: fileId })
 		.then((result) => {
 			showTransferSaveTip(result.saved_path_display || result.saved_path || "");
 		})
 		.catch((err: unknown) => {
-			window.alert(errorMessage(err, "Could not save to Documents/SpaceMaker."));
+			showTransferSaveProblem(saveErrorText(err, "Could not save to the save folder."));
 		});
 }
 function shouldShowDownloadAll(count: number): boolean {
@@ -278,7 +296,49 @@ function saveAllTransferItemsToDocuments(): Promise<void> {
 			}
 		});
 }
+/** The save control of one transfer row: eye (saved), cancel (saving), retry (failed), Download (otherwise). */
+function saveRowButton(fileId: string, kind: SaveRowKind): HTMLButtonElement {
+	const btn = document.createElement("button");
+	btn.type = "button";
+	btn.className = "btn btn-secondary transfer-dl";
+	if (kind === "saved") {
+		setIconButton(btn, "fa-eye", "Open saved file");
+		btn.addEventListener("click", () => {
+			apiSend("POST", "/api/transfer/open-file", { file_id: fileId }).catch((err: unknown) => {
+				showTransferSaveProblem(saveErrorText(err, "Could not open the saved file."), {
+					label: "Open folder",
+					run: () => {
+						apiSend("POST", "/api/transfer/open-folder").catch((folderErr: unknown) => {
+							showTransferSaveProblem(errorMessage(folderErr, "Could not open the folder."));
+						});
+					},
+				});
+			});
+		});
+	} else if (kind === "saving") {
+		setIconButton(btn, "fa-xmark", "Cancel save");
+		btn.addEventListener("click", () => {
+			apiSend("POST", "/api/transfer/cancel-save", { file_id: fileId }).catch((err: unknown) => {
+				showTransferSaveProblem(errorMessage(err, "Could not cancel the save."));
+			});
+		});
+	} else if (kind === "failed") {
+		setIconButton(btn, "fa-rotate-right", "Retry download");
+		btn.addEventListener("click", () => {
+			saveTransferItemToDocuments(fileId);
+		});
+	} else {
+		setIconButton(btn, "fa-download", "Download");
+		btn.addEventListener("click", () => {
+			saveTransferItemToDocuments(fileId);
+		});
+	}
+	return btn;
+}
 function updateTransferUi(next: AppSnapshot): void {
+	if (next.transfer_save) {
+		updateTransferSaveSettings(next.transfer_save);
+	}
 	const session = next.transfers_session;
 	const uploadQr = document.getElementById("transfer-qr");
 	const uploadWait = document.getElementById("transfer-qr-wait");
@@ -332,18 +392,23 @@ function updateTransferUi(next: AppSnapshot): void {
 			if (item.kind === "text") {
 				buildTextRow(item, li, name, meta);
 			}
-			const btn = document.createElement("button");
-			btn.type = "button";
-			btn.className = "btn btn-secondary transfer-dl";
-			setIconButton(btn, "fa-download", "Download");
-			btn.addEventListener("click", () => {
-				saveTransferItemToDocuments(item.id);
-			});
+			const save: TransferSaveItem | undefined = next.transfer_save?.items[item.id];
+			let kind = saveRowKind(save);
+			// Browser-only mode: no eye, the Download button stays (S15).
+			if (!hasDesktop && kind === "saved") {
+				kind = "download";
+			}
+			if (save && kind === "failed") {
+				meta.appendChild(failureNoteElement(save));
+			}
 			li.appendChild(meta);
 			if (item.kind === "text") {
 				appendTextControls(item, li);
 			}
-			li.appendChild(btn);
+			li.appendChild(saveRowButton(item.id, kind));
+			if (save && kind === "saving") {
+				li.appendChild(progressBarElement(item.name || "item", save));
+			}
 			if (item.kind === "text" && item.truncated) {
 				const full = expandedTexts.get(item.id);
 				if (full !== undefined) {

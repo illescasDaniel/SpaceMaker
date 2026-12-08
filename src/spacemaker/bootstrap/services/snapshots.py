@@ -83,6 +83,7 @@ class SnapshotMixin:
 		base["receive_files_session"] = self._receive_files_snapshot()
 		base["file_share"] = self._file_share_snapshot()
 		base["transfers_session"] = self._transfers_snapshot()
+		base["transfer_save"] = self._transfer_save_snapshot()
 		base["documents_receive_root"] = self._documents_receive_root
 		base["documents_receive_root_display"] = display_user_path(
 			self._documents_receive_root,

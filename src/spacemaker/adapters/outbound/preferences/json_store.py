@@ -50,6 +50,33 @@ class JsonUserPreferences:
 				data.pop("usb_transfer_destination", None)
 			self._write_unlocked(data)
 
+	def get_transfer_auto_download(self) -> bool | None:
+		value = self._read().get("transfer_auto_download")
+		if isinstance(value, bool):
+			return value
+		return None
+
+	def set_transfer_auto_download(self, enabled: bool) -> None:
+		with self._lock:
+			data = self._read_unlocked()
+			data["transfer_auto_download"] = bool(enabled)
+			self._write_unlocked(data)
+
+	def get_transfer_save_folder(self) -> str | None:
+		value = self._read().get("transfer_save_folder")
+		if isinstance(value, str) and value.strip():
+			return value
+		return None
+
+	def set_transfer_save_folder(self, path: str | None) -> None:
+		with self._lock:
+			data = self._read_unlocked()
+			if path and path.strip():
+				data["transfer_save_folder"] = path
+			else:
+				data.pop("transfer_save_folder", None)
+			self._write_unlocked(data)
+
 	def get_device_picker_sort(self) -> DeviceBrowseSort | None:
 		value = self._read().get("device_picker_sort")
 		if not isinstance(value, dict):

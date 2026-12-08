@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transfers: open save folder button</title>
+<link rel="stylesheet" href="../../../src/spacemaker/adapters/inbound/web/static/vendor/fontawesome/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../src/spacemaker/adapters/inbound/web/static/vendor/fontawesome/css/solid.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;width:880px;font:14px/1.45 system-ui,sans-serif;background:#eef0f4;color:#1d2330}
+.screen{position:relative;background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:14px 18px 18px;min-height:600px}
+.crumb{font-size:12px;color:#5b6475;margin-bottom:4px}
+h1{font-size:20px;margin:0 0 12px;font-weight:600}
+.caption{font-size:11px;letter-spacing:.05em;color:#5b6475;margin:0 0 6px;text-transform:uppercase}
+.settings{border:1px solid #e1e5eb;border-radius:10px;padding:8px 12px;margin-bottom:10px;background:#fafbfc}
+.setrow{display:flex;align-items:center;gap:12px;min-height:40px}
+.setrow+.setrow{border-top:1px solid #e1e5eb}
+.setlabel{width:112px;font-weight:600;flex-shrink:0}
+.switch{display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.track{width:40px;height:22px;border-radius:11px;background:#2f6fe4;position:relative;display:inline-block;flex-shrink:0}
+.track::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.hint{font-size:12px;color:#5b6475}
+.field{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.input{flex:1;height:34px;border:2px solid #2f6fe4;border-radius:8px;padding:0 9px;display:flex;align-items:center;font:13px ui-monospace,monospace;background:#fff;white-space:nowrap;overflow:hidden}
+.btn{height:34px;display:inline-flex;align-items:center;gap:6px;border:1px solid #c3c9d4;background:#eef1f5;border-radius:8px;padding:0 12px;font-weight:600;font-size:13px;color:#1d2330;white-space:nowrap;flex-shrink:0}
+.btn.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}
+.btn.link{background:transparent;border-color:transparent;color:#1d4fa8;font-weight:600;padding:0 4px}
+.btn.open{background:#e8f6ec;border-color:#9fd3ae;color:#1b6b35}
+.btn.open.hl{box-shadow:0 0 0 3px rgba(47,111,228,.35);border-color:#2f6fe4}
+.add{display:flex;gap:8px;margin:4px 0 10px}
+.list{border:1px solid #e1e5eb;border-radius:10px;overflow:hidden}
+.item{padding:10px 12px;border-top:1px solid #e1e5eb}
+.item:first-child{border-top:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.name{font-weight:600}
+.meta{font-size:12px;color:#5b6475;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:1px}
+.actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.iconbtn{width:34px;height:34px;border:1px solid #c3c9d4;background:#eef1f5;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#1d2330}
+.iconbtn.open{color:#1b6b35;background:#e8f6ec;border-color:#9fd3ae}
+.tag{font-size:12px;border-radius:999px;padding:2px 9px;background:#eef1f5;color:#5b6475;white-space:nowrap}
+.tag.ok{background:#e3f5e8;color:#1b6b35}
+.note{font-size:12px;color:#5b6475;margin:8px 2px 0}
+.callout{position:absolute;left:24px;bottom:24px;width:420px;background:#1d2330;color:#fff;border-radius:8px;padding:10px 12px;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.callout b{display:block;font-size:13px;margin-bottom:4px}
+.callout .arrow{position:absolute;left:-7px;top:44px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:7px solid #1d2330}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#5b6475;margin-top:14px;position:relative}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<section class="screen">
+<div class="crumb">Home / Transfers</div>
+<h1>Transfers</h1>
+<p class="caption">Save folder · open button next to the folder field</p>
+<div class="settings">
+  <div class="setrow"><span class="setlabel">Auto-download</span><span class="switch"><span class="track"></span></span></div>
+  <div class="setrow"><span class="setlabel">Save folder</span>
+    <div class="field"><div class="input">/home/daniel/Documents/SpaceMaker</div><button class="btn" type="button"><i class="fa-solid fa-folder-open"></i> Choose folder…</button><button class="btn open hl" type="button" aria-label="Open save folder" title="Open save folder"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open folder</button></div>
+  </div>
+  <div class="setrow"><span class="setlabel"></span><span class="hint">Applies to Download, Download all and automatic saves. <button class="btn link" type="button">Use default (~/Documents/SpaceMaker)</button></span></div>
+</div>
+<div class="add"><button class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Add ▾</button></div>
+<div class="list">
+  <div class="item"><div class="row"><div><div class="name">holiday.jpg</div><div class="meta"><span>from Phone</span><span class="tag ok"><i class="fa-solid fa-circle-check"></i> Saved</span></div></div><div class="actions"><button class="iconbtn open" type="button" aria-label="Open saved file" title="Open saved file"><i class="fa-solid fa-eye"></i></button></div></div></div>
+  <div class="item"><div class="row"><div><div class="name">report.pdf</div><div class="meta"><span>from PC</span><span class="tag">Not downloaded</span></div></div><div class="actions"><button class="iconbtn" type="button" aria-label="Download" title="Download"><i class="fa-solid fa-download"></i></button></div></div></div>
+</div>
+<p class="note">The button opens the save folder in the desktop file manager. It is shown only in the desktop app; browser-only mode hides it.</p>
+<div class="callout"><b>Open folder</b>Opens <code>~/Documents/SpaceMaker</code> (or the folder chosen above) in the file manager. It opens the folder only, never a file.</div>
+<div class="legend">
+  <span><span class="sw" style="background:#e8f6ec;border:1px solid #9fd3ae"></span>Open folder (new)</span>
+  <span><span class="sw" style="background:#2f6fe4"></span>Auto-download on</span>
+  <span><span class="sw" style="background:#eef1f5;border:1px solid #c3c9d4"></span>Existing control</span>
+</div>
+</section>
+</body>
+</html>

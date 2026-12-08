@@ -44,15 +44,8 @@ class SaveTransferItemToDocuments:
 	def __init__(self, filesystem: FileSystemPort) -> None:
 		self._filesystem = filesystem
 
-	def save(
-		self,
-		*,
-		staged_path: str,
-		display_name: str,
-		documents_root: str,
-	) -> SavedTransferDocument:
-		if not self._filesystem.exists(staged_path):
-			raise FileNotFoundError("transfer item is no longer available")
+	def reserve_destination(self, documents_root: str, display_name: str) -> str:
+		"""Pick a free name in ``documents_root`` (never overwrites) and return its full path; copies nothing."""
 		clean = display_name.strip()
 		if not clean or "/" in clean.replace("\\", "/") or clean in {".", ".."}:
 			raise ValueError("invalid display name")
@@ -64,9 +57,21 @@ class SaveTransferItemToDocuments:
 			candidate = next_suffixed_display_name(clean, taken)
 			dest = str(Path(documents_root) / candidate)
 			if not self._filesystem.exists(dest):
-				self._filesystem.copy_file(staged_path, dest)
-				return SavedTransferDocument(saved_path=dest, saved_name=candidate)
+				return dest
 			taken.add(candidate)
+
+	def save(
+		self,
+		*,
+		staged_path: str,
+		display_name: str,
+		documents_root: str,
+	) -> SavedTransferDocument:
+		if not self._filesystem.exists(staged_path):
+			raise FileNotFoundError("transfer item is no longer available")
+		dest = self.reserve_destination(documents_root, display_name)
+		self._filesystem.copy_file(staged_path, dest)
+		return SavedTransferDocument(saved_path=dest, saved_name=Path(dest).name)
 
 
 class StageTransferItem:
