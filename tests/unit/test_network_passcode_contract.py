@@ -13,8 +13,6 @@ from spacemaker.domain.network_passcode import PasscodeRecord
 
 PHONE_PAGES = [
 	"upload.html",
-	"receive.html",
-	"share.html",
 	"transfer.html",
 	"gallery_mobile.html",
 	"mobile_remote.html",

@@ -1,6 +1,6 @@
 {
   "design": "design.figcraft",
-  "design_sha256": "cf626e514cc96f1b4aaca69533d6b8aa21452b53849325f50a8d75af3acf4f80",
+  "design_sha256": "5b22cc55ccd73cbbe45b831fa47066760c646fe767c4fa804e0089eaf5ab718c",
   "figcraft": "figcraft-cli 0.20.0",
   "scale": 1,
   "frames_exported": "all",
@@ -10,45 +10,45 @@
       "page": "Page 1",
       "node": 1256192034734081,
       "width": 880.0,
-      "height": 859.0,
+      "height": 941.0,
       "file": "transfers-default.png",
-      "sha256": "b6cb19f659024cede3df95e2dbc2e0f9b984aa3993cec462da82356038f2b81f"
+      "sha256": "fb5eed31bc102657ac239ace552ec95d9d3b504338c6ee6be4b8b36ca0966f2c"
     },
     {
       "frame": "Transfers / info open",
       "page": "Page 1",
       "node": 1256192034734596,
       "width": 880.0,
-      "height": 859.0,
+      "height": 941.0,
       "file": "transfers-info-open.png",
-      "sha256": "5c2eb9c73a0e0ebd296dd390cf4a4450aef3e56281e1145c210ef9a7daba456e"
+      "sha256": "0c47d69db243f77df6ed6e0d54011105bf039dd3c0f80ad07425df9260dd306d"
     },
     {
       "frame": "Transfers / zip preparing",
       "page": "Page 1",
       "node": 1256192034734159,
       "width": 880.0,
-      "height": 897.0,
+      "height": 979.0,
       "file": "transfers-zip-preparing.png",
-      "sha256": "ade25383ca7e8d2e75cbd6e74e286d88bc534e989fd660ffdcb5ec53f0ed2c8f"
+      "sha256": "71dd3f185f44238f057938cc2e88bce00772aefd3d20b46626dcaf3934dfafce"
     },
     {
       "frame": "Transfers / uploads off",
       "page": "Page 1",
       "node": 1256192034734245,
       "width": 880.0,
-      "height": 878.0,
+      "height": 960.0,
       "file": "transfers-uploads-off.png",
-      "sha256": "e255ff022b2ee149982f1d7e32f3af822f7801dfb699a7e43de45bbbcce80c1a"
+      "sha256": "859c43763d0576c686404b1a14641837a2856615febae68ca5e5b9f4bd49413f"
     },
     {
       "frame": "Transfers / item problems",
       "page": "Page 1",
       "node": 1256192034734324,
       "width": 880.0,
-      "height": 859.0,
+      "height": 941.0,
       "file": "transfers-item-problems.png",
-      "sha256": "26e5ce3c0eff0de5845740de1e90b548751381976a5357476e56f72d8cc5c084"
+      "sha256": "da84b1c84a4fe165d8aaca38ba593d5a7456600675afc56240f5fe6a790945f5"
     },
     {
       "frame": "Phone / default",

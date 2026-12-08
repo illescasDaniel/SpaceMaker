@@ -22,10 +22,10 @@ def _route(method: str, pattern: str) -> LanRoute:
 
 
 # Default-deny: a non-loopback request that matches nothing here is answered 403 `desktop-only`.
-# Mirrors the route table in specs/lan-access/SPEC.md (keep both in sync; the route-audit test enforces it).
+# specs/lan-access/SPEC.md is the historical record of this table; the route-audit test enforces this code.
 LAN_ALLOWED_ROUTES: tuple[LanRoute, ...] = (
 	_route("GET", r"/gallery(/item/.*)?"),
-	_route("GET", r"/(upload|upload/ended|receive|share|transfer)"),
+	_route("GET", r"/(upload|upload/ended|transfer)"),
 	_route("GET", r"/favicon\.ico"),
 	_route("GET", r"/static/.*"),
 	_route("GET", r"/(thumbs|media)/.*"),
@@ -33,11 +33,11 @@ LAN_ALLOWED_ROUTES: tuple[LanRoute, ...] = (
 	_route("DELETE", r"/api/gallery/item"),
 	_route("POST", r"/api/gallery/(export|batch/trash|batch/convert|batch/download)"),
 	_route("GET", r"/api/gallery/(export|batch/convert)/[^/]+(/file)?"),
-	_route("GET", r"/api/(upload|receive|share|transfer)/session"),
-	_route("POST", r"/api/(upload|receive|transfer)"),
+	_route("GET", r"/api/(upload|transfer)/session"),
+	_route("POST", r"/api/(upload|transfer)"),
 	_route("POST", r"/api/transfer/text"),
 	_route("GET", r"/api/transfer/text"),
-	_route("GET", r"/api/(share|transfer)/download(-all)?"),
+	_route("GET", r"/api/transfer/download(-all)?"),
 	_route("POST", r"/api/unlock"),
 )
 

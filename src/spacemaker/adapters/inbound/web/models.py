@@ -41,10 +41,6 @@ class ModuleEnterBody(BaseModel):
 	module: AppModule
 
 
-class ShareSelectionBody(BaseModel):
-	paths: list[str]
-
-
 class TransferAddBody(BaseModel):
 	paths: list[str]
 

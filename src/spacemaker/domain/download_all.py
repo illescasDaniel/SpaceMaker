@@ -13,12 +13,11 @@ _FALLBACK_ENTRY_NAME = "file"
 
 
 class DownloadAllKind(StrEnum):
-	SHARE = "share"
 	TRANSFER = "transfer"
 
 	@property
 	def zip_filename(self) -> str:
-		"""Download name of the archive: ``SpaceMaker-share.zip`` / ``SpaceMaker-transfer.zip``."""
+		"""Download name of the archive: ``SpaceMaker-transfer.zip``."""
 		return f"SpaceMaker-{self.value}.zip"
 
 

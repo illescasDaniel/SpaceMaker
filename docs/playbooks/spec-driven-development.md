@@ -12,7 +12,7 @@ supersedes:
 superseded_by:
 ---
 
-> **Legacy workflow:** This document describes features using the older Markdown-spec process. New features use `sdd-html-feature` and `sdd/<feature>.html`; see `AGENTS.md`.
+> **Legacy workflow:** This document describes features using the older Markdown-spec process. Feature pages live in `sdd/` (older ones are `sdd/<feature>.html`, newer `sdd/<feature>.md`); see `AGENTS.md`.
 
 # Spec-Driven Development (SpaceMaker)
 
@@ -44,7 +44,7 @@ A useful design document pins five decisions (idea from an Anthropic partner cou
 | **Success criteria** | Observable "done" beyond the BDD list: user outcome, measurable thresholds (no data loss, idempotent re-run) | BDD scenarios / tests |
 | **Failure handling** | What fails, what the user sees, retry/skip/quarantine (`error/`, `invalid/`), partial state and resume | error/warning scenarios, banners |
 | **Performance & resource budget** | Latency/throughput, disk/CPU/GPU/memory, size limits, network cost | fast-tests, perf-related tests |
-| **Trust boundary** | Untrusted input (device paths, upload filenames, LAN clients on `/share` `/transfer`, subprocess args), what is trusted, what may touch FS/network. Validate at inbound adapters/application, never assume in domain | path-traversal / auth scenarios |
+| **Trust boundary** | Untrusted input (device paths, upload filenames, LAN clients on `/upload` `/transfer`, subprocess args), what is trusted, what may touch FS/network. Validate at inbound adapters/application, never assume in domain | path-traversal / auth scenarios |
 | **Compatibility & rollout** | Who depends on what changes (API clients, stored data such as library folders and settings files, older app versions), versioning, migration order, feature flag, rollback. Missing only warns in the pre-checks, so older specs keep passing | migration / old-data scenarios |
 
 Every failure-handling and trust-boundary decision needs at least one BDD scenario, and so does every `F<n>` failure branch of the system design (put the id in the scenario title, e.g. `### Scenario: export already running (F1)`). Existing specs adopt the section when next touched (no bulk retrofit).

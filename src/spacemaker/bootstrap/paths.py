@@ -85,6 +85,11 @@ def device_preview_cache_dir() -> Path:
 	return app_cache_dir() / "device-thumbs"
 
 
+def transfer_staging_dir() -> Path:
+	"""Disk-backed parent of the Transfers staging folders (the system temp dir can be RAM)."""
+	return app_cache_dir() / "transfers"
+
+
 def webengine_storage_path() -> str:
 	from spacemaker.bootstrap.ui_shell import webengine_profile_slug
 

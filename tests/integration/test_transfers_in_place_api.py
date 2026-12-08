@@ -1062,3 +1062,135 @@ def test_given_new_routes_when_lan_policy_checked_then_none_are_allowed_for_lan_
 	# when / then
 	for path in ("/api/transfer/upload-policy", "/api/transfer/retry", "/api/transfer/remove"):
 		assert is_lan_allowed("POST", path) is False
+
+
+# --- S12 / S13: zip staging hygiene --------------------------------------------------
+
+
+def _staged_app(tmp_path, monkeypatch):
+	"""A Transfers session whose staging parent is a folder the test can inspect."""
+	monkeypatch.setenv("HOME", str(tmp_path))
+	app = create_app()
+	services = app.state.services
+	services._documents_receive_root = str(tmp_path / "Documents" / "SpaceMaker")
+	parent = tmp_path / "staging-parent"
+	services.transfer_staging_parent = parent
+	services.enter_module(AppModule.TRANSFERS)
+	return app, services, parent
+
+
+def _add_ready_file(app, services, tmp_path: Path, name: str = "a.txt") -> None:
+	path = tmp_path / name
+	path.write_bytes(b"data")
+	TestClient(app).post("/api/transfer/add", json={"paths": [str(path)]})
+
+
+def test_given_configured_staging_parent_when_session_starts_then_staging_is_created_inside_it(
+	tmp_path, monkeypatch
+) -> None:
+	# given / when
+	_app, services, parent = _staged_app(tmp_path, monkeypatch)
+	# then
+	assert Path(services._transfer_staging_root).parent == parent
+
+
+def test_given_default_staging_parent_when_resolved_then_it_is_disk_backed_cache_not_system_tmp(
+	tmp_path, monkeypatch
+) -> None:
+	# given
+	monkeypatch.setenv("HOME", str(tmp_path))
+	# when
+	services = create_app().state.services
+	# then
+	assert services.transfer_staging_parent == tmp_path / ".cache" / "spacemaker" / "transfers"
+
+
+def test_given_download_all_built_twice_when_second_is_built_then_released_first_archive_is_deleted_at_once(
+	tmp_path, monkeypatch
+) -> None:
+	# given
+	app, services, parent = _staged_app(tmp_path, monkeypatch)
+	token = services._transfer_session_token
+	_add_ready_file(app, services, tmp_path)
+	first, release_first = services.transfer_download_all(token)
+	assert first.is_file()
+	# when
+	release_first()
+	second, _ = services.transfer_download_all(token)
+	# then
+	assert not first.exists()
+	assert second.is_file()
+	assert [p for p in parent.rglob("*.zip")] == [second]
+
+
+def test_given_download_all_build_fails_when_built_then_no_partial_archive_is_left(tmp_path, monkeypatch) -> None:
+	# given
+	app, services, parent = _staged_app(tmp_path, monkeypatch)
+	token = services._transfer_session_token
+	_add_ready_file(app, services, tmp_path)
+
+	def failing_build(kind, items, destination):  # type: ignore[no-untyped-def]
+		Path(destination).write_bytes(b"partial")
+		raise OSError("disk full")
+
+	monkeypatch.setattr(services.download_all, "build", failing_build)
+	# when
+	with pytest.raises(OSError):
+		services.transfer_download_all(token)
+	# then
+	assert [p for p in parent.rglob("*") if p.is_file() and p.suffix == ".zip"] == []
+
+
+def test_given_download_all_archive_and_folder_zip_when_home_then_staging_parent_is_empty(
+	tmp_path, monkeypatch
+) -> None:
+	# given
+	app, services, parent = _staged_app(tmp_path, monkeypatch)
+	token = services._transfer_session_token
+	pc = TestClient(app)
+	pc.post("/api/transfer/add", json={"paths": [str(_make_folder(tmp_path, "vacation"))]})
+	_wait_until(lambda: _rows(pc, token)[0]["state"] == "ready")
+	archive, _ = services.transfer_download_all(token)
+	assert archive.is_file()
+	# when
+	services.leave_module_for_home()
+	# then
+	assert list(parent.iterdir()) == []
+
+
+@pytest.mark.parametrize("how", ["stop_lan", "other_module", "shutdown"])
+def test_given_zips_in_staging_when_session_ends_another_way_then_staging_parent_is_empty(
+	tmp_path, monkeypatch, how: str
+) -> None:
+	# given
+	app, services, parent = _staged_app(tmp_path, monkeypatch)
+	token = services._transfer_session_token
+	_add_ready_file(app, services, tmp_path)
+	services.transfer_download_all(token)
+	# when
+	if how == "stop_lan":
+		services.stop_active_lan_session()
+	elif how == "other_module":
+		services.enter_module(AppModule.USB_PHOTO_BACKUP)
+	else:
+		services.shutdown()
+	# then
+	assert list(parent.iterdir()) == []
+
+
+def test_given_leftover_staging_from_a_crashed_run_when_session_starts_then_it_is_removed(
+	tmp_path, monkeypatch
+) -> None:
+	# given
+	monkeypatch.setenv("HOME", str(tmp_path))
+	services = create_app().state.services
+	parent = tmp_path / "staging-parent"
+	leftover = parent / "spacemaker-transfer-crashed"
+	leftover.mkdir(parents=True)
+	(leftover / "old.zip").write_bytes(b"zip")
+	services.transfer_staging_parent = parent
+	# when
+	services.enter_module(AppModule.TRANSFERS)
+	# then
+	assert not leftover.exists()
+	assert Path(services._transfer_staging_root).is_dir()

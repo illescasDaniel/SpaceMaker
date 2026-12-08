@@ -1,4 +1,4 @@
-/** `Remove`-able list of picker extras, shared by USB file transfer and the photo-backup wizard. */
+/** `Remove`-able list of picker extras, shared by USB file transfer and the media backup wizard. */
 
 function extraPathKind(path: string): string {
 	const name = path.split("/").pop() || path;

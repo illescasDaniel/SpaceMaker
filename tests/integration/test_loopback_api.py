@@ -337,3 +337,24 @@ def test_given_selection_when_batch_trash_then_files_trashed_and_removed_from_ga
 	assert [r["outcome"] for r in response.json()["results"]] == ["trashed", "trashed"]
 	assert len(trash.trashed) == 2
 	assert not (tmp_path / "lib" / "processed" / "a.jpg").exists()
+
+
+@pytest.mark.parametrize("module", ["receive_files", "send_files"])
+def test_given_removed_module_when_enter_then_rejected(module: str) -> None:
+	# given
+	client = TestClient(create_app())
+	# when
+	response = client.post("/api/module/enter", json={"module": module})
+	# then
+	assert response.status_code == 422
+
+
+@pytest.mark.parametrize("path", ["/receive", "/share", "/api/receive/session", "/api/share/session"])
+def test_given_old_phone_link_when_lan_client_requests_then_403(path: str) -> None:
+	# given
+	client = TestClient(_lan_client_app())
+	# when
+	response = client.get(path)
+	# then
+	assert response.status_code == 403
+	assert response.json()["detail"] == "desktop-only"

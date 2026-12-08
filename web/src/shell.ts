@@ -22,7 +22,7 @@ import {
 } from "./home.ts";
 import { bindHomeDesktop } from "./home-bind.ts";
 import { updateConvertUi, updateExtractButtons, updateExtractUi, updateVisualizeUi, updateWarnings } from "./jobs.ts";
-import { bindLanDesktop, updateReceiveUi, updateSendUi, updateTransferUi } from "./lan.ts";
+import { bindLanDesktop, updateTransferUi } from "./lan.ts";
 import {
 	bindSettingsDesktop,
 	maybeShowComponentsScreen,
@@ -101,10 +101,6 @@ function moduleToViewId(module: AppModuleId | undefined): ViewId {
 			return "wizard";
 		case "usb_file_transfer":
 			return "usb-file-transfer";
-		case "receive_files":
-			return "receive-files";
-		case "send_files":
-			return "send-files";
 		case "transfers":
 			return "transfers";
 		default:
@@ -123,8 +119,6 @@ function isMainHubView(resolved: string): boolean {
 		resolved === "easy" ||
 		resolved === "wizard" ||
 		resolved === "usb-file-transfer" ||
-		resolved === "receive-files" ||
-		resolved === "send-files" ||
 		resolved === "transfers"
 	);
 }
@@ -263,8 +257,6 @@ function applyState(next: AppSnapshot): void {
 	updateVisualizeUi(next);
 	updateWarnings(next);
 	updateEasyUi(next);
-	updateReceiveUi(next);
-	updateSendUi(next);
 	updateUsbTransferUi(next);
 	syncWizardExtras(next);
 	updateTransferUi(next);

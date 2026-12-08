@@ -13,8 +13,6 @@ PANEL_ID_RE = re.compile(r'<div\b[^>]*\bclass="[^"]*\binfo-panel\b[^"]*"[^>]*\bi
 URL_FIELD_RE = re.compile(r'<div class="url-field"[^>]*>(.*?)</div>', re.S)
 URL_INPUT_IDS = (
 	"easy-qr-url",
-	"receive-qr-url",
-	"send-qr-url",
 	"transfer-qr-url",
 	"wifi-qr-url-copy",
 	"wifi-upload-url",

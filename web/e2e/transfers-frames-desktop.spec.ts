@@ -96,51 +96,75 @@ async function open(
 
 const rows = (page: Page) => page.locator("#transfer-item-list > li");
 
-test("header: a small QR beside the title, the phone URL and a Copy button", async ({ page }) => {
+test("header: QR and heading shown; the phone URL and Copy are hidden until the info panel opens", async ({ page }) => {
 	await open(page, [REPORT, VACATION, HOLIDAY]);
 
 	await expect(page.getByRole("heading", { name: "Transfers", level: 1 })).toBeVisible();
 	await expect(page.getByText(/Scan with a phone on the same Wi.Fi/)).toBeVisible();
-	const qr = await page.locator("#view-transfers .transfer-qr").boundingBox();
-	expect(qr?.width ?? 0, "QR box width").toBeGreaterThanOrEqual(132);
-	expect(qr?.width ?? 999, "QR box width").toBeLessThanOrEqual(134);
 	const url = page.locator("#transfer-qr-url");
-	await expect(url).toBeVisible();
-	await expect(url).toHaveValue(PHONE_URL);
 	const copy = page.getByRole("button", { name: "Copy URL" });
+	await expect(url).toBeHidden();
+	await expect(copy).toBeHidden();
+	// Filling the URL does not depend on the panel being visible.
+	await expect(url).toHaveValue(PHONE_URL);
+
+	await page.getByRole("button", { name: "About this session" }).click();
+	await expect(url).toBeVisible();
 	await expect(copy).toBeVisible();
 	await expect.poll(() => copy.innerText()).toBe("Copy");
 	await copy.click();
 	await expect.poll(() => copy.innerText()).toBe("Copied");
+	await expect(url).toBeVisible();
 });
 
 const SESSION_INFO =
 	"Everyone in the session can see and download the items. Who can upload is set below. The session ends when you return to Home.";
 
-test("header: the QR box is 133 px square and the text block is centered beside it", async ({ page }) => {
+test("header: the QR box is 184 px square and the heading sits 12 px below it, left-aligned", async ({ page }) => {
 	await open(page, [REPORT]);
 
 	const qr = await page.locator("#view-transfers .transfer-qr").boundingBox();
-	expect(qr?.width).toBeCloseTo(133, 0);
-	expect(qr?.height).toBeCloseTo(133, 0);
-	const text = await page.locator("#view-transfers .transfer-header-text").boundingBox();
-	const qrMid = (qr?.y ?? 0) + (qr?.height ?? 0) / 2;
-	const textMid = (text?.y ?? 0) + (text?.height ?? 0) / 2;
-	expect(Math.abs(qrMid - textMid), "vertical centers").toBeLessThan(3);
+	expect(qr?.width).toBeGreaterThanOrEqual(183);
+	expect(qr?.width).toBeLessThanOrEqual(185);
+	expect(qr?.height).toBeGreaterThanOrEqual(183);
+	expect(qr?.height).toBeLessThanOrEqual(185);
+	const heading = await page.locator(".transfer-lead-title").boundingBox();
+	const gap = (heading?.y ?? 0) - ((qr?.y ?? 0) + (qr?.height ?? 0));
+	expect(gap, "gap under the QR").toBeGreaterThanOrEqual(11);
+	expect(gap, "gap under the QR").toBeLessThanOrEqual(13);
+	expect(Math.abs((heading?.x ?? 0) - (qr?.x ?? 0)), "left edges").toBeLessThan(1.5);
 });
 
-test("info button: the session paragraph is hidden until the button is pressed", async ({ page }) => {
+test("info button: a 28 px blue circle 8 px right of the QR, aligned to its top", async ({ page }) => {
+	await open(page, [REPORT]);
+
+	const qr = await page.locator("#view-transfers .transfer-qr").boundingBox();
+	const button = page.getByRole("button", { name: "About this session" });
+	await expect(button).toBeVisible();
+	const box = await button.boundingBox();
+	expect(box?.width).toBeCloseTo(28, 0);
+	expect(box?.height).toBeCloseTo(28, 0);
+	expect(Math.abs((box?.x ?? 0) - ((qr?.x ?? 0) + (qr?.width ?? 0) + 8)), "gap to QR").toBeLessThan(1.5);
+	expect(Math.abs((box?.y ?? 0) - (qr?.y ?? 0)), "top aligned").toBeLessThan(1.5);
+	expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(45, 107, 228)");
+	expect(Math.abs((box?.x ?? 0) - ((qr?.x ?? 0) + 192)), "x = 192 from the QR").toBeLessThan(1.5);
+});
+
+test("info panel: sits just below the button, aligned to its left edge, with the URL and Copy inside", async ({ page }) => {
 	await open(page, [REPORT]);
 
 	const button = page.getByRole("button", { name: "About this session" });
-	await expect(button).toBeVisible();
-	await expect(button).toHaveAttribute("aria-expanded", "false");
-	await expect(page.getByText(SESSION_INFO)).toBeHidden();
-	const heading = await page.locator(".transfer-lead-title").boundingBox();
+	await button.click();
+	const panel = page.locator("#transfer-session-info");
 	const box = await button.boundingBox();
-	expect(box?.width).toBeCloseTo(22, 0);
-	expect(box?.height).toBeCloseTo(22, 0);
-	expect(Math.abs((box?.x ?? 0) - ((heading?.x ?? 0) + (heading?.width ?? 0)))).toBeLessThan(60);
+	const pbox = await panel.boundingBox();
+	expect(Math.abs((pbox?.x ?? 0) - (box?.x ?? 0)), "left edges").toBeLessThan(1.5);
+	expect(Math.abs((pbox?.y ?? 0) - ((box?.y ?? 0) + 28 + 8)), "8 px under the button").toBeLessThan(1.5);
+	await expect(panel.locator("#transfer-qr-url")).toBeVisible();
+	await expect(panel.getByRole("button", { name: "Copy URL" })).toBeVisible();
+	const text = await panel.locator(".transfer-info-text").boundingBox();
+	const field = await panel.locator(".url-field").boundingBox();
+	expect(field?.y ?? 0, "URL under the text").toBeGreaterThan((text?.y ?? 0) + (text?.height ?? 0) - 1);
 });
 
 test("info button: pressing it shows the text, pressing again hides it", async ({ page }) => {
@@ -192,8 +216,13 @@ test("info button: a click inside the popover keeps it open", async ({ page }) =
 
 	await page.getByRole("button", { name: "About this session" }).click();
 	await page.getByText(SESSION_INFO).click();
+	await expect(page.getByText(SESSION_INFO)).toBeVisible();
+	await page.locator("#transfer-qr-url").click();
+	await expect(page.getByText(SESSION_INFO)).toBeVisible();
+	await page.getByRole("button", { name: "Copy URL" }).click();
 
 	await expect(page.getByText(SESSION_INFO)).toBeVisible();
+	await expect(page.getByRole("button", { name: "About this session" })).toHaveAttribute("aria-expanded", "true");
 });
 
 test("info button: leaving the Transfers view closes the popover", async ({ page }) => {

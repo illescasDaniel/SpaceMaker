@@ -22,10 +22,12 @@ from spacemaker.adapters.inbound.qt_webengine_shutdown import (
 	finalize_qt_after_webview,
 	install_qt_webengine_shutdown_fix,
 )
+from spacemaker.adapters.outbound.host.file_instance_lock import FileInstanceLock
 from spacemaker.bootstrap.bundled_tools import ensure_host_tool_path_dirs
 from spacemaker.bootstrap.event_loop import uvicorn_loop_for_platform
 from spacemaker.bootstrap.logging_setup import configure_logging
 from spacemaker.bootstrap.paths import (
+	app_cache_dir,
 	app_icon_path,
 	clear_webengine_http_cache,
 	webengine_storage_path,
@@ -37,6 +39,7 @@ from spacemaker.bootstrap.window_geometry import (
 	DESKTOP_WINDOW_MIN_SIZE,
 	DESKTOP_WINDOW_WIDTH,
 )
+from spacemaker.ports.outbound.instance_lock import InstanceLock
 
 
 def _apply_qt_window_icon() -> None:
@@ -73,6 +76,10 @@ def _port_in_use(port: int) -> bool:
 		return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
+def _instance_lock() -> InstanceLock:
+	return FileInstanceLock(app_cache_dir() / "instance.lock")
+
+
 def run_server(*, port: int, host: str, services_holder: list[AppServices | None]) -> None:
 	app = create_app(port=port, bind_host=host)
 	if services_holder:
@@ -101,23 +108,30 @@ def main(argv: list[str] | None = None) -> None:
 		help="pywebview backend (default: edgechromium on Windows, cocoa on macOS, qt on Linux)",
 	)
 	args = parser.parse_args(argv)
+	# Single instance: refuse before anything else starts (logging aside), so a second copy can never touch
+	# the first one's Transfers staging folders.
+	if _port_in_use(args.port):
+		print(
+			f"SpaceMaker is already running on port {args.port} (or another program is using it).",
+			file=sys.stderr,
+		)
+		print("Close the other SpaceMaker window or free the port, then run again.", file=sys.stderr)
+		print(
+			f"To run a second copy anyway, use another port: uv run spacemaker --port {args.port + 1}", file=sys.stderr
+		)
+		sys.exit(1)
+	# The port check cannot see a second copy on another port; the per-user lock file can.
+	instance_lock = _instance_lock()
+	if not instance_lock.try_acquire():
+		print(f"SpaceMaker is already running (lock {instance_lock.location}).", file=sys.stderr)
+		print("Close the other instance first.", file=sys.stderr)
+		sys.exit(1)
+
 	gui = args.gui or _default_gui_backend()
 	use_qt = gui == "qt"
 
 	if use_qt:
 		install_qt_webengine_chromium_flags()
-
-	if _port_in_use(args.port):
-		print(
-			f"Port {args.port} is already in use — an old SpaceMaker server is probably still running.",
-			file=sys.stderr,
-		)
-		print(
-			"Stop it (close other SpaceMaker windows or free the port), then run again.",
-			file=sys.stderr,
-		)
-		print(f"Or use another port: uv run spacemaker --port {args.port + 1}", file=sys.stderr)
-		sys.exit(1)
 
 	services_holder: list[AppServices | None] = [None]
 	thread = threading.Thread(

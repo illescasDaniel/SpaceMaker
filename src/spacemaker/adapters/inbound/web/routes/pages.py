@@ -61,18 +61,6 @@ def build_pages_router(services: AppServices) -> APIRouter:
 	def upload_ended_page() -> FileResponse:
 		return FileResponse(_STATIC / "upload-ended.html")
 
-	@router.get("/receive")
-	def receive_page(t: str = "") -> FileResponse:
-		if not services.receive_token_valid(t):
-			return FileResponse(_STATIC / "upload-ended.html")
-		return FileResponse(_STATIC / "receive.html")
-
-	@router.get("/share")
-	def share_page(t: str = "") -> FileResponse:
-		if not services.share_token_valid(t):
-			return FileResponse(_STATIC / "upload-ended.html")
-		return FileResponse(_STATIC / "share.html")
-
 	@router.get("/transfer")
 	def transfer_page(t: str = "") -> FileResponse:
 		if not services.transfer_token_valid(t):

@@ -1148,7 +1148,7 @@
 			.dp-list.is-grid { --dp-tile: 104px; }
 		}
 
-/* PC "Add" button (Send files / Transfer files): opens a Files… / Folder… chooser. */
+/* PC "Add" button (Transfers): opens a Files… / Folder… chooser. */
 .add-menu-wrap { position: relative; flex: 1 1 14rem; }
 .add-menu-wrap .btn-add-more { margin-top: 0; }
 .add-menu {

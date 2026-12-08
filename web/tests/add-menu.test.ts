@@ -30,9 +30,7 @@ describe("add menu", () => {
 		// then
 		expect(items).toHaveLength(1);
 		expect(items[0]?.closest(".add-menu")?.parentElement?.querySelector("#btn-transfer-add")).not.toBeNull();
-		expect(
-			page.querySelector("#btn-share-add-files")?.closest(".add-menu")?.querySelector("#btn-transfer-add-message"),
-		).toBeNull();
+		expect(items[0]?.closest(".add-menu")?.querySelector("#btn-transfer-add-files")).not.toBeNull();
 	});
 
 	it("given a closed menu when the button is clicked then it opens and flags aria-expanded", () => {

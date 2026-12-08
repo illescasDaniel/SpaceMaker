@@ -34,7 +34,7 @@ def _names(writer: FakeArchiveWriter) -> list[str]:
 
 @pytest.mark.parametrize(
 	("kind", "expected"),
-	[(DownloadAllKind.SHARE, "SpaceMaker-share.zip"), (DownloadAllKind.TRANSFER, "SpaceMaker-transfer.zip")],
+	[(DownloadAllKind.TRANSFER, "SpaceMaker-transfer.zip")],
 )
 def test_given_kind_when_zip_filename_then_spacemaker_prefixed_name(kind, expected) -> None:
 	# given
@@ -136,7 +136,7 @@ def test_given_file_and_folder_rows_when_build_then_file_by_name_and_folder_with
 	]
 	destination = str(tmp_path / "out.zip")
 	# when
-	DownloadAll(writer).build(DownloadAllKind.SHARE, items, destination)
+	DownloadAll(writer).build(DownloadAllKind.TRANSFER, items, destination)
 	# then
 	assert writer.written[-1][0] == destination
 	assert sorted(_names(writer)) == ["report.pdf", "vacation/a.jpg", "vacation/day2/b.jpg"]
@@ -176,7 +176,7 @@ def test_given_no_items_when_build_then_nothing_to_download_and_no_archive(tmp_p
 	# when
 	# then
 	with pytest.raises(NothingToDownloadError):
-		DownloadAll(writer).build(DownloadAllKind.SHARE, [], str(destination))
+		DownloadAll(writer).build(DownloadAllKind.TRANSFER, [], str(destination))
 	assert not destination.exists()
 
 
@@ -187,7 +187,7 @@ def test_given_only_vanished_files_when_build_then_nothing_to_download(tmp_path)
 	# when
 	# then
 	with pytest.raises(NothingToDownloadError):
-		DownloadAll(writer).build(DownloadAllKind.SHARE, items, str(tmp_path / "out.zip"))
+		DownloadAll(writer).build(DownloadAllKind.TRANSFER, items, str(tmp_path / "out.zip"))
 
 
 def test_given_empty_folder_only_when_build_then_nothing_to_download(tmp_path) -> None:
@@ -199,7 +199,7 @@ def test_given_empty_folder_only_when_build_then_nothing_to_download(tmp_path) -
 	# when
 	# then
 	with pytest.raises(NothingToDownloadError):
-		DownloadAll(writer).build(DownloadAllKind.SHARE, items, str(tmp_path / "out.zip"))
+		DownloadAll(writer).build(DownloadAllKind.TRANSFER, items, str(tmp_path / "out.zip"))
 
 
 def test_given_one_vanished_file_of_three_when_build_then_other_two_archived(tmp_path) -> None:
@@ -213,7 +213,7 @@ def test_given_one_vanished_file_of_three_when_build_then_other_two_archived(tmp
 		DownloadAllItem("three.txt", three, False),
 	]
 	# when
-	DownloadAll(writer).build(DownloadAllKind.SHARE, items, str(tmp_path / "out.zip"))
+	DownloadAll(writer).build(DownloadAllKind.TRANSFER, items, str(tmp_path / "out.zip"))
 	# then
 	assert _names(writer) == ["one.txt", "three.txt"]
 
@@ -226,7 +226,7 @@ def test_given_writer_raises_oserror_when_build_then_download_all_build_error(tm
 	# then
 	with pytest.raises(DownloadAllBuildError):
 		DownloadAll(writer).build(
-			DownloadAllKind.SHARE, [DownloadAllItem("a.txt", source, False)], str(tmp_path / "o.zip")
+			DownloadAllKind.TRANSFER, [DownloadAllItem("a.txt", source, False)], str(tmp_path / "o.zip")
 		)
 
 

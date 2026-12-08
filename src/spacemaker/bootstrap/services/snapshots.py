@@ -87,8 +87,6 @@ class SnapshotMixin:
 		base["managed_tools_dir"] = tools_status.get("tools_dir", "")
 		base["missing_tools"] = self._missing_tools()
 		base["wifi_upload"] = self._wifi_upload_snapshot()
-		base["receive_files_session"] = self._receive_files_snapshot()
-		base["file_share"] = self._file_share_snapshot()
 		base["transfers_session"] = self._transfers_snapshot()
 		base["transfer_save"] = self._transfer_save_snapshot()
 		base["transfer_upload_policy"] = self.transfer_upload_policy().value
@@ -97,7 +95,6 @@ class SnapshotMixin:
 			self._documents_receive_root,
 			trailing_slash=True,
 		)
-		base["documents_receive_file_count"] = self._documents_receive_file_count()
 		with self.session._lock:
 			usb_phase = self.session.usb_transfer_phase
 			usb_folders = list(self.session.transfer_folders)
@@ -132,7 +129,6 @@ class SnapshotMixin:
 			base["library_root_display"] = display_user_path(library_root, trailing_slash=True)
 		else:
 			base["library_root_display"] = display_user_path(default_library_root(), trailing_slash=True)
-		base["share_selection"] = list(self._share_selection)
 		base["ui_shell_version"] = UI_SHELL_VERSION
 		compress = self.compress_media_preference()
 		base["compress_media"] = {
@@ -160,43 +156,6 @@ class SnapshotMixin:
 			"active": True,
 			"upload_url": upload_url,
 			"qr_url": f"/api/extract/upload-qr.svg?t={token}",
-		}
-
-	def _receive_files_snapshot(self: AppServices) -> dict[str, object]:
-		from spacemaker.bootstrap.lan import lan_ip
-
-		with self._wifi_token_lock:
-			token = self._receive_upload_token
-			kind = self._lan_session_kind
-		with self.session._lock:
-			phase = self.session.receive_files_phase
-		active = kind is LanSessionKind.RECEIVE_FILES and bool(token) and phase is JobPhase.RUNNING
-		if not active:
-			return {"active": False, "page_url": "", "qr_url": ""}
-		host = lan_ip()
-		page_url = self.with_lan_login(f"http://{host}:{self.port}/receive?t={token}")
-		return {
-			"active": True,
-			"page_url": page_url,
-			"qr_url": f"/api/receive/qr.svg?t={token}",
-		}
-
-	def _file_share_snapshot(self: AppServices) -> dict[str, object]:
-		from spacemaker.bootstrap.lan import lan_ip
-
-		with self._wifi_token_lock:
-			token = self._share_session_token
-			kind = self._lan_session_kind
-		active = kind is LanSessionKind.SEND_FILES and bool(token) and bool(self._share_entries)
-		if not active:
-			return {"active": False, "page_url": "", "qr_url": "", "file_count": 0}
-		host = lan_ip()
-		page_url = self.with_lan_login(f"http://{host}:{self.port}/share?t={token}")
-		return {
-			"active": True,
-			"page_url": page_url,
-			"qr_url": f"/api/share/qr.svg?t={token}",
-			"file_count": len(self._share_entries),
 		}
 
 	def _transfers_snapshot(self: AppServices) -> dict[str, object]:

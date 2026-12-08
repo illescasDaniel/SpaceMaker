@@ -22,7 +22,7 @@ import {
 } from "./home.js";
 import { bindHomeDesktop } from "./home-bind.js";
 import { updateConvertUi, updateExtractButtons, updateExtractUi, updateVisualizeUi, updateWarnings } from "./jobs.js";
-import { bindLanDesktop, updateReceiveUi, updateSendUi, updateTransferUi } from "./lan.js";
+import { bindLanDesktop, updateTransferUi } from "./lan.js";
 import {
 	bindSettingsDesktop,
 	maybeShowComponentsScreen,
@@ -100,10 +100,6 @@ function moduleToViewId(module) {
 			return "wizard";
 		case "usb_file_transfer":
 			return "usb-file-transfer";
-		case "receive_files":
-			return "receive-files";
-		case "send_files":
-			return "send-files";
 		case "transfers":
 			return "transfers";
 		default:
@@ -122,8 +118,6 @@ function isMainHubView(resolved) {
 		resolved === "easy" ||
 		resolved === "wizard" ||
 		resolved === "usb-file-transfer" ||
-		resolved === "receive-files" ||
-		resolved === "send-files" ||
 		resolved === "transfers"
 	);
 }
@@ -262,8 +256,6 @@ function applyState(next) {
 	updateVisualizeUi(next);
 	updateWarnings(next);
 	updateEasyUi(next);
-	updateReceiveUi(next);
-	updateSendUi(next);
 	updateUsbTransferUi(next);
 	syncWizardExtras(next);
 	updateTransferUi(next);

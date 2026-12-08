@@ -14,7 +14,7 @@ superseded_by:
 
 # Legal & transparency
 
-SpaceMaker is **local-first**: media stays on your machine unless you use optional **LAN** features (gallery QR, Photo backup upload, Receive files, Send files) on your network.
+SpaceMaker is **local-first**: media stays on your machine unless you use optional **LAN** features (gallery QR, Media Backup upload, Transfers) on your network.
 
 | Document | Audience |
 |----------|----------|

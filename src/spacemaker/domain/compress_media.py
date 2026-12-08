@@ -1,4 +1,4 @@
-"""Photo backup Compress media preference (Easy).
+"""Media Backup Compress media preference (Easy).
 
 Encode flags and folder routing stay in convert-media / adaptations;
 this module only resolves the on/off preference and tools gate.

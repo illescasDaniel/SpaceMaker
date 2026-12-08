@@ -17,10 +17,10 @@ Hand off a dirty tree: refresh `memory/`, commit, push. Do **not** force-push, s
 ## Steps
 
 1. **Memory (before staging)**
-   - Follow the `memory-1` skill's end-of-session steps (`.cursor/skills/memory-1/SKILL.md`).
+   - Follow the `memory-1` skill's end-of-session steps (system-wide skill: `~/.claude/skills/memory-1/SKILL.md`).
    - `memory/NOW.md` — rewrite so the next session can start: doing, done recently, next (the user's next step first). Open items that are not next go in `memory/LATER.md`. Do not invent worktree-cleanup tasks.
    - `memory/notes/` — one note per significant decision, reversal, preference or incident from this work (supersede, don't edit, an outdated note), plus its line in `memory/MEMORY.md`. Skip if none.
-   - Run `python3 .cursor/skills/memory-1/scripts/memory_check.py --memory memory` and fix what it reports.
+   - Run `python3 ~/.claude/skills/memory-1/scripts/memory_check.py --memory memory` and fix what it reports.
    - The old bank (`progress.md`, `activeContext.md`, `decisions.md`, `archive.md`) is legacy: leave it unchanged unless the user asks.
    - Include these memory edits in the same commit as the code.
 

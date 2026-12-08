@@ -67,7 +67,7 @@ def test_given_fresh_app_when_get_index_then_home_layout_matches_spec() -> None:
 	html = response.text
 	assert "Choose what you want to do on this PC and your phone." not in html
 	assert "home-hub-lead" not in html
-	assert "grid-template-columns: repeat(3, minmax(0, 8.75rem))" in css_blob
+	assert "grid-template-columns: repeat(2, minmax(0, 8.75rem))" in css_blob
 	assert "aspect-ratio: 4 / 3" in css_blob or "aspect-ratio: 4 / 3" in html
 	assert "#view-home.screen.active" in css_blob or "#view-home.screen.active" in html
 	assert "justify-content: center" in css_blob or "justify-content: center" in html
@@ -76,7 +76,7 @@ def test_given_fresh_app_when_get_index_then_home_layout_matches_spec() -> None:
 	assert 'class="app-footer"' not in html
 	assert 'id="transfer-save-tip"' in html
 	assert 'id="btn-transfer-open-documents"' in html
-	assert html.count('class="module-tile"') == 6
+	assert html.count('class="module-tile"') == 4
 	assert 'href="/static/shell-layout.css' in html or 'href="/static/shell-home.css' in html
 
 

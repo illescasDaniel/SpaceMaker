@@ -4,7 +4,7 @@ title: "Agent tooling reference"
 summary: "codenav and webnav MCP servers (config for Claude Code, Cursor and Codex, package repos, PyPI publishing), Cursor/Claude rule pairs, smart-commit-guard secret gate, and tooling gotchas"
 type: reference
 status: current
-updated: 2026-11-28
+updated: 2026-12-08
 verified:
 covers: [.mcp.json, .cursor/**, .claude/**, .codex/config.toml, .github/workflows/secret-scan.yml]
 related: [DOC-011]
@@ -668,7 +668,7 @@ correctly on any clone). To recreate manually on Windows, use
 
 ## Subagents — `code-grader` (SDD Phase 5)
 
-`code-grader` is an independent, read-only reviewer that scores finished work against its approved `SPEC.md` (spec conformance with a scenario→test→code map, the five design decisions, hexagonal layering, test quality, design fidelity (wireframe and `DESIGN.md`), scope discipline, conventions) and returns a PASS / NEEDS WORK scorecard with `path:line` evidence. `sdd-feature` spawns it after Phase 4 is green; the implementer fixes findings (max 2 rounds) and shows the scorecard to the user.
+`code-grader` is an independent, read-only reviewer that scores finished work against its approved `SPEC.md` (spec conformance with a scenario→test→code map, the five design decisions, hexagonal layering, test quality, design fidelity (wireframe and `DESIGN.md`), scope discipline, conventions) and returns a PASS / NEEDS WORK scorecard with `path:line` evidence. The orchestrator spawns it when a feature's tests and implementation are green; the implementer fixes findings (max 2 rounds) and shows the scorecard to the user. There are no mandatory approval gates for now; the wording will be updated.
 
 It is a hand-maintained pair like the rules, with **identical bodies and host-specific frontmatter**:
 
@@ -681,7 +681,7 @@ It is a hand-maintained pair like the rules, with **identical bodies and host-sp
 
 agentic-loadout 0.8.0 (successor of [agent-guild](https://github.com/illescasDaniel/agent-guild) 1.3.0, upgraded 2026-11-17) installs native agents in `.claude/agents/`, `.cursor/agents/` and `.codex/agents/` (TOML). Shared delegation and language-routing rules live in `AGENTS.md`, with the workflow in `.agents/development-workflow.md` and the full loadout rule text in `.agents/loadout-guidance.md` (`AGENTS.md` keeps short project-owned sections under the same headings, so a re-run leaves them alone and the file stays within its line budget). Cursor copies use their native read-only metadata; Codex read-only agents carry an explicit instruction because the installer has no equivalent switch. The Codex grader retains the SpaceMaker grader body.
 
-Re-run with `uvx agentic-loadout@0.8.0 . --tools claude,cursor,codex --with python,typescript`. **Never use `--force`**: the SpaceMaker `code-grader` is customized on all three tools (visual SDD page plus the legacy `SPEC.md` path, hexagonal and test criteria), and the Cursor agents carry the Claude bodies (`CLAUDE.md` / `AGENTS.md` wording) so the parity test passes; a re-run reports those as skipped, which is expected. The old `agent-memory`, `jev-memory` and `sdd-feature` skills are kept, marked LEGACY in their descriptions. Codex discovers the same project skills through `.agents/skills -> ../.cursor/skills`, with `.codex/skills` as a compatibility link; both preserve the existing project overrides. Keep navigation-server arguments and environment settings in `.codex/config.toml` aligned with `.mcp.json` when updating them. Restart the coding tool after changes.
+Re-run with `uvx agentic-loadout@0.8.0 . --tools claude,cursor,codex --with python,typescript`. **Never use `--force`**: the SpaceMaker `code-grader` is customized on all three tools (visual SDD page plus the legacy `SPEC.md` path, hexagonal and test criteria), and the Cursor agents carry the Claude bodies (`CLAUDE.md` / `AGENTS.md` wording) so the parity test passes; a re-run reports those as skipped, which is expected. The `memory-1` and `docs-1` skills are installed system-wide (`~/.claude/skills/`), and the old `agent-memory`, `jev-memory`, `sdd-feature` and `sdd-html-feature` skills were removed from the repo (2026-12-08), so only `fast-tests`, `worktree` and the user-invoked worktree/save skills live in `.cursor/skills/`. Codex discovers the same project skills through `.agents/skills -> ../.cursor/skills`, with `.codex/skills` as a compatibility link; both preserve the existing project overrides. Keep navigation-server arguments and environment settings in `.codex/config.toml` aligned with `.mcp.json` when updating them. Restart the coding tool after changes.
 
 The mechanical half is `scripts/quality/grade_prechecks.py` (`uv run task grade-prechecks -- --spec specs/<f>/SPEC.md`): hexagonal import guard (hard-fails only for files touched on the branch; legacy violations warn), naming of test functions added on the branch, and SPEC structure (wireframe and design links resolve, the four required design decisions answered, compatibility & rollout warns when missing, every scenario has Given/When/Then, every `F<n>` failure branch of a linked `DESIGN.md` has a scenario). Scenario→test **name matching was tried and dropped**: test names are freeform, and it flagged ~60% of the gallery spec's scenarios as uncovered. The grader maps them by reading instead.
 

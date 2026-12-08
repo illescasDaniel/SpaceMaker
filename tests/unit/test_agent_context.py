@@ -6,6 +6,7 @@ pair (`.cursor/rules/<name>.mdc` <-> `.claude/rules/<name>.md`). See
 `docs/agent-tooling.md` "Rules — Cursor vs Claude Code".
 """
 
+import json
 from pathlib import Path
 
 import yaml
@@ -32,7 +33,25 @@ STALE_REFERENCE_SUBSTRINGS = (
 	".claude/rules/graphrag-tools.md",
 	".cursor/skills/playbooks",
 	".cursor/skills/hexagonal-python",
+	# Installed system-wide (or legacy) and removed from the repo on 2026-12-08.
+	".cursor/skills/agent-memory",
+	".cursor/skills/docs-1",
+	".cursor/skills/jev-memory",
+	".cursor/skills/memory-1",
+	".cursor/skills/sdd-feature",
+	".cursor/skills/sdd-html-feature",
+	"Phase Gate Protocol",
 )
+REMOVED_LOCAL_SKILLS = (
+	"agent-memory",
+	"docs-1",
+	"jev-memory",
+	"memory-1",
+	"sdd-feature",
+	"sdd-html-feature",
+)
+SKILLS_DIR = REPO_ROOT / ".cursor" / "skills"
+SKILLS_LOCK = REPO_ROOT / "skills-lock.json"
 CONTEXT_FILES_TO_SCAN = (
 	AGENTS_MD,
 	REPO_ROOT / "memory" / "NOW.md",
@@ -199,3 +218,49 @@ def test_given_the_code_grader_when_checking_access_then_it_is_read_only_on_both
 	# then
 	assert cursor_meta["readonly"] is True
 	assert not claude_tools & {"Edit", "Write", "NotebookEdit"}
+
+
+def test_given_skills_installed_system_wide_when_listing_local_skills_then_none_of_them_is_vendored():
+	# given
+	local_skills = {path.name for path in SKILLS_DIR.iterdir() if path.is_dir()}
+
+	# when
+	vendored = local_skills & set(REMOVED_LOCAL_SKILLS)
+
+	# then
+	assert not vendored, f"skills installed system-wide must not be vendored in .cursor/skills: {sorted(vendored)}"
+
+
+def test_given_the_skills_lock_when_reading_it_then_it_has_no_entry_for_a_removed_skill():
+	# given
+	locked = set(json.loads(SKILLS_LOCK.read_text(encoding="utf-8"))["skills"])
+
+	# when
+	stale = locked & set(REMOVED_LOCAL_SKILLS)
+
+	# then
+	assert not stale, f"skills-lock.json still lists removed skills: {sorted(stale)}"
+
+
+def test_given_the_agent_instruction_files_when_scanning_then_none_of_them_names_a_removed_skill_or_gate():
+	# given
+	agent_files = [
+		AGENTS_MD,
+		*sorted((REPO_ROOT / ".agents").glob("*.md")),
+		REPO_ROOT / ".claude" / "development-workflow.md",
+		*sorted(CLAUDE_AGENTS_DIR.glob("*.md")),
+		*sorted(CURSOR_AGENTS_DIR.glob("*.md")),
+		*sorted((REPO_ROOT / ".codex" / "agents").glob("*.toml")),
+	]
+	needles = ("Phase Gate", "agent-memory", "jev-memory", "`sdd-feature`", "`sdd-html-feature`")
+
+	# when
+	offenders = [
+		f"{path.relative_to(REPO_ROOT)} mentions {needle}"
+		for path in agent_files
+		for needle in needles
+		if needle in path.read_text(encoding="utf-8")
+	]
+
+	# then
+	assert not offenders, "\n".join(offenders)

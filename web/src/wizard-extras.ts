@@ -7,7 +7,7 @@ import { applyState } from "./shell.ts";
 import { S } from "./state.ts";
 import type { AppSnapshot } from "./types.ts";
 
-/** Photo-backup Step 1 extras (folders/files beyond the presets), kept on the server session. */
+/** Media Backup Step 1 extras (folders/files beyond the presets), kept on the server session. */
 function saveWizardExtras(paths: string[]): Promise<void> {
 	return apiSend<AppSnapshot>("POST", "/api/extract/extras", { paths })
 		.then(applyState)
@@ -36,7 +36,7 @@ function openWizardPicker(): void {
 	}
 	openDevicePicker({
 		origin: "wizard",
-		originLabel: "USB photo backup",
+		originLabel: "USB media backup",
 		method: method === "afc" ? "afc" : "adb",
 		deviceId,
 		deviceLabel: S.deviceLabels[deviceId] || "",

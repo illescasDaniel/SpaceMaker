@@ -1,11 +1,11 @@
 # SpaceMaker — Agent Instructions
 
-This repository uses **Spec-Driven Development (SDD)** and **Hexagonal Architecture**. Follow the Phase Gate Protocol for every feature or architectural change.
+This repository uses **Hexagonal Architecture**. Process: no mandatory approval gates for now; the wording will be updated.
 
 ## Agents and delegation
 
 You are the orchestrator: delegate to the `architect`, `coder`, `coder-small`, `code-reviewer`, `code-grader` and `utility`
-subagents in `.claude/agents/`, `.cursor/agents/` or `.codex/agents/` for the current tool, and own every approval gate and
+subagents in `.claude/agents/`, `.cursor/agents/` or `.codex/agents/` for the current tool, and own every
 memory write. Read `.agents/development-workflow.md` for routing and briefs, and `.agents/delegation-tiers.md` for tiers.
 
 ## Python code goes to `coder-python` or `coder-python-small`
@@ -28,29 +28,13 @@ Despite the small current footprint, **always act as if this project will grow l
 
 - Use **tabs** for indentation in Python and all project source files — not spaces.
 - Hexagonal layering is mandatory: see `src/spacemaker/{domain,ports,application}` vs `adapters/` below, and the path-scoped rule (`.cursor/rules/hexagonal-python.mdc` / `.claude/rules/hexagonal-python.md`) for the full import guard and naming conventions.
-- Never skip a Phase Gate. "Implement the plan" / "complete all todos" / an attached plan file / plan-mode approval / a page checkbox is **not** design, spec or architecture approval — approval must be explicit, in chat.
-
-## Phase Gate Protocol (Spec-Driven Development)
-
-Use the `sdd-html-feature` skill for every feature or architectural change: one page `sdd/<feature>.html` holds the
-Design, Spec, Architecture, Build, Verify and Approvals tabs. Stop for **separate design, spec and architecture approvals
-in chat** and resume at the first unapproved gate; after the build, QA and the `code-grader` run automatically unless the
-user opts out at the architecture gate. Details: `.agents/loadout-guidance.md` and the skill.
-
-- SpaceMaker specifics: the Design tab covers the UI (self-contained HTML/CSS) and the system design (flows, `F<n>`
-  failure branches, data, contracts); the Spec tab keeps the five design decisions (success criteria, failure handling,
-  perf/resource budget, trust boundary, compatibility & rollout) and a scenario per `F<n>`; the Architecture gate is the
-  domain types and ports in `src/spacemaker/domain/` and `ports/`; tests follow the `fast-tests` skill.
-- **One gate per explicit approval**: do not batch gates, even if todos list them all. Production source requiring prior
-  approvals: `src/spacemaker/` (all layers) and `src/spacemaker/adapters/inbound/web/static/` (production HTML/JS/CSS);
-  allowed before spec approval: `sdd/`, legacy `specs/`, `wireframes/`, `design/`, and `docs/`/`memory/` edits supporting the gate. For changes under `src/spacemaker/`, read `.claude/rules/hexagonal-python.md` first (Codex must load it explicitly).
+- For changes under `src/spacemaker/`, read `.claude/rules/hexagonal-python.md` first (Codex must load it explicitly). Tests follow the `fast-tests` skill.
 - Legacy features: those specified before 2026-11-17 keep `specs/<feature>/SPEC.md`, `wireframes/` and
-  `design/<feature>/DESIGN.md` as their historical record (old workflow: the `sdd-feature` skill). Finish an in-flight
-  legacy feature in that format; start new features as pages. Never delete or rewrite those files to migrate them.
+  `design/<feature>/DESIGN.md` as their historical record. Never delete or rewrite those files to migrate them.
 
 ## Project memory (memory-1)
 
-Use the `memory-1` skill: at session start read `memory/NOW.md` (check it against git) and `memory/MEMORY.md`; save
+Use the system-wide `memory-1` skill (its scripts live in `~/.claude/skills/memory-1/scripts/`): at session start read `memory/NOW.md` (check it against git) and `memory/MEMORY.md`; save
 decisions, reversals, preferences and incidents as one-fact notes in `memory/notes/`. Full protocol and end-of-session
 steps: `.agents/loadout-guidance.md`. Keep the `memory/friction/` practice for tooling errors and workarounds. The old
 bank (`activeContext.md`, `progress.md`, `decisions.md`, `archive.md`), `.agemem/` and the jevmem notes were migrated
@@ -59,11 +43,11 @@ into `memory/notes/` and `memory/topics/` on 2026-11-17. The old project files w
 ## Project docs (docs-1)
 
 Start at `docs-index/INDEX.md` (one line per doc; IDs `DOC-n`). It lives outside `docs/` because `docs/index.md` is the
-MkDocs home page: run `docs_index.py --docs docs-index write|check`. Details: `.agents/loadout-guidance.md`.
+MkDocs home page. Use the system-wide `docs-1` skill; its script is `~/.claude/skills/docs-1/scripts/docs_index.py`: run it with `--docs docs-index write|check`. Details: `.agents/loadout-guidance.md`.
 
 ## Orient before editing
 
-Two tools exist so you don't need to read large swaths of the codebase up front — neither skips a Phase Gate.
+Two tools exist so you don't need to read large swaths of the codebase up front.
 
 - **Docs (the *why*):** read `docs/*.md` directly (`docs/index.md`, `docs/ARCHITECTURE.md`, `docs/testing.md`, `docs/agent-tooling.md`, `docs/playbooks/`). `uv run task docs-serve` is for humans browsing the rendered site, not for you.
 - **`codenav` MCP (the *what calls what*):** for finding a symbol's definition, its usages, or its type — prefer the name-based tools (`symbol_info`, `outline`, `callers`, `implementations`), then drop to position tools (`search_symbol`, `definition`, `references`, `hover`, `diagnostics`) once you have a line. Backed by `ty`'s language server, so it resolves through real type inference (imports, dependency-injected parameters, dataclass fields, etc.) rather than text matching. Reserve **grep** for free-text / comments / specs / config keys (and anything MCP can't answer). See `docs/agent-tooling.md`.
@@ -83,7 +67,7 @@ MCP tools are often deferred: fetch their schema (ToolSearch `select:`) before t
 
 | Question | Source |
 |---|---|
-| Feature design, spec, architecture and approvals | `sdd/<feature>.html` (legacy: `specs/<feature>/SPEC.md`, `wireframes/<screen>.html`, `design/<feature>/DESIGN.md`) |
+| Feature design and spec | `sdd/<feature>.html` (legacy: `specs/<feature>/SPEC.md`, `wireframes/<screen>.html`, `design/<feature>/DESIGN.md`) |
 | Conversion policy, library folders, desktop shell | `docs/playbooks/SpaceMaker-adaptations.md` |
 | System design, entry points, routing, persistence | `docs/ARCHITECTURE.md` |
 | SDD philosophy, hexagonal ports/adapters, test conventions | `docs/playbooks/{spec-driven-development,hexagonal-architecture,fast-tests}.md` |
@@ -105,17 +89,17 @@ Cursor and Codex read this file natively; Claude Code imports it through `CLAUDE
 
 ## Skills
 
-Project workflows: `.cursor/skills/{sdd-html-feature,memory-1,docs-1,worktree,fast-tests}/`, mirrored at `.claude/skills/` via a symlink; `sdd-feature`, `agent-memory` and `jev-memory` are kept for legacy features and history only. User-invoked only: `/save-changes`, `/save-pr-changes`, `/apply-worktree`, `/delete-worktree`, `/new-worktree`.
+Project workflows: `.cursor/skills/{worktree,fast-tests}/` (plus the user-invoked ones below), mirrored at `.claude/skills/` via a symlink. `memory-1` and `docs-1` are installed system-wide, not in this repo. User-invoked only: `/save-changes`, `/save-pr-changes`, `/apply-worktree`, `/delete-worktree`, `/new-worktree`.
 
 Subagents from agentic-loadout 0.8.0 (originally [agent-guild](https://github.com/illescasDaniel/agent-guild)) live in `.claude/agents/`, `.cursor/agents/` and `.codex/agents/` (native formats). Preserve the SpaceMaker `code-grader` body on all three tools; Claude/Cursor metadata is checked by `tests/unit/test_agent_context.py`. Codex skills share `.cursor/skills/` through `.agents/skills`; `.codex/skills` is a compatibility link.
 
 ## Source of truth
 
-`sdd/` holds feature pages (design, spec, architecture, approvals); `specs/`, `wireframes/` and `design/` hold the legacy features' records. `memory/` holds per-branch agent memory. External trackers track work; the repo tracks truth.
+`sdd/` holds feature pages; `specs/`, `wireframes/` and `design/` hold the legacy features' records. `memory/` holds per-branch agent memory. External trackers track work; the repo tracks truth.
 
 ## Agentic-loadout workflow
 
-Read `.agents/loadout-guidance.md` for the managed Entire, memory, docs, SDD and worktree guidance (agentic-loadout 0.8.0);
+Read `.agents/loadout-guidance.md` for the managed Entire, memory, docs and worktree guidance (agentic-loadout 0.8.0);
 the project-specific rules above take precedence.
 
 ## Isolated worktrees

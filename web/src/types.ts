@@ -38,14 +38,7 @@ declare global {
 	}
 }
 
-export type AppModuleId =
-	| "home"
-	| "photo_backup"
-	| "usb_photo_backup"
-	| "usb_file_transfer"
-	| "receive_files"
-	| "send_files"
-	| "transfers";
+export type AppModuleId = "home" | "photo_backup" | "usb_photo_backup" | "usb_file_transfer" | "transfers";
 
 export type ViewId =
 	| "home"
@@ -53,8 +46,6 @@ export type ViewId =
 	| "wizard"
 	| "usb-file-transfer"
 	| "device-picker"
-	| "receive-files"
-	| "send-files"
 	| "transfers"
 	| "gallery"
 	| "gallery-item"
@@ -175,7 +166,7 @@ export interface DevicePickerOptions {
 	deviceId: string;
 	deviceLabel: string;
 	kind: "files" | "folders" | "both";
-	/** Photo backup: non-photo/video files are shown greyed out. */
+	/** Media Backup: non-photo/video files are shown greyed out. */
 	mediaOnly: boolean;
 	onAdd: (items: DevicePickedItem[]) => void;
 }
@@ -231,9 +222,8 @@ export interface TransferSaveItem {
 	saved: boolean;
 }
 
-/** Shape shared by the receive-files / send-files / transfers LAN session snapshots
- * (`spacemaker.bootstrap.services.snapshots`'s `_receive_files_snapshot` / `_file_share_snapshot` /
- * `_transfers_snapshot`); each call site only sets the fields relevant to that session kind. */
+/** Shape of the transfers LAN session snapshot
+ * (`spacemaker.bootstrap.services.snapshots`'s `_transfers_snapshot`). */
 export interface LanSessionSnapshot {
 	active: boolean;
 	page_url?: string;
@@ -297,10 +287,8 @@ export interface AppSnapshot {
 	transfer_folders?: string[];
 	transfer_extra_paths?: string[];
 	extract_extra_paths?: string[];
-	share_selection?: string[];
 	last_error?: string;
 	hint?: string;
-	receive_files?: JobPhaseState;
 	extract?: JobPhaseState;
 	extract_controls?: ControlFlags;
 	extract_stopping?: boolean;
@@ -328,15 +316,12 @@ export interface AppSnapshot {
 	tools_setup_pending?: boolean;
 	missing_tools?: string[];
 	wifi_upload?: WifiUploadSnapshot;
-	receive_files_session?: LanSessionSnapshot;
-	file_share?: LanSessionSnapshot;
 	transfers_session?: LanSessionSnapshot;
 	transfer_save?: TransferSaveSnapshot;
 	/** Who may upload into the Transfers session (SDD-003). */
 	transfer_upload_policy?: "pc_only" | "anyone_with_qr";
 	documents_receive_root?: string;
 	documents_receive_root_display?: string;
-	documents_receive_file_count?: number;
 	compress_media?: CompressMediaSnapshot;
 }
 

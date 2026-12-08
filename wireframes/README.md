@@ -38,8 +38,8 @@ Striped dashed boxes = wireframe-only. If it isn’t labeled Tip / Review only /
 | [app.html](app.html) | Desktop app: Home hub, Photo/USB photo/USB file/Receive/Send/Transfer modules, Advanced wizard, Gallery |
 | [url-field.html](url-field.html) | Desktop: shared scrollable URL field + Copy button, working ⓘ info panels, USB "Visualize" URL |
 | [phone-upload.html](phone-upload.html) | Phone web page: photo/video upload (Photo backup QR) |
-| [phone-receive.html](phone-receive.html) | Phone web page: any file upload (Receive files QR) |
-| [phone-share.html](phone-share.html) | Phone web page: download list (Send files QR) |
+| [phone-receive.html](phone-receive.html) | Phone web page: any file upload (Receive files QR; removed 2026-12) |
+| [phone-share.html](phone-share.html) | Phone web page: download list (Send files QR; removed 2026-12) |
 | [phone-transfer.html](phone-transfer.html) | Phone web page: shared temporary upload + download (Transfer files QR) |
 | [phone-unlock.html](phone-unlock.html) | Phone web page: passcode prompt when the network passcode is set |
 | [phone-desktop-only.html](phone-desktop-only.html) | Phone/LAN page at `/`: SpaceMaker is controlled from the computer; link to the gallery |
@@ -59,7 +59,7 @@ Production UI lives under `src/spacemaker/adapters/inbound/web/static/` and shou
 | Wireframe | Production |
 |-----------|------------|
 | `phone-upload.html` | `static/upload.html` |
-| `phone-receive.html` | `static/receive.html` |
-| `phone-share.html` | `static/share.html` |
+| `phone-receive.html` | `static/receive.html` (removed 2026-12) |
+| `phone-share.html` | `static/share.html` (removed 2026-12) |
 | `phone-transfer.html` | `static/transfer.html` (after spec approval) |
 | `app.html` (Gallery tab, narrow viewport) | `static/gallery_mobile.html` + `static/index.html` |

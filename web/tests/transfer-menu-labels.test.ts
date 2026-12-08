@@ -32,16 +32,6 @@ describe("Transfers menu labels", () => {
 		expect(text).toBe("+ Add ▾");
 	});
 
-	it("given the index page when read then the Send files menu keeps its labels", () => {
-		// given
-		const doc = page("index.html");
-		// then
-		expect(label(doc, "btn-share-add-files")).toBe("Files…");
-		expect(label(doc, "btn-share-add-folder")).toBe("Folder…");
-		const add = doc.getElementById("btn-share-add-files")?.closest(".add-menu-wrap")?.querySelector(".btn-add-more");
-		expect(add?.textContent).toContain("(files or folders)");
-	});
-
 	it("given the phone page when read then Send a message is its own button and the chooser lists Files and Folder", () => {
 		// given
 		const doc = page("transfer.html");

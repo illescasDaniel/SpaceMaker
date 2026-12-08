@@ -44,52 +44,12 @@ def _transfer_app(tmp_path, monkeypatch, names=("a.txt", "b.txt")):
 	return app, services
 
 
-def _share_app(tmp_path, monkeypatch, names=("a.txt", "b.txt")):
-	monkeypatch.setenv("HOME", str(tmp_path))
-	app = create_app()
-	services = app.state.services
-	paths = []
-	for name in names:
-		path = tmp_path / "shared" / name
-		path.parent.mkdir(parents=True, exist_ok=True)
-		path.write_bytes(name.encode())
-		paths.append(str(path))
-	services.set_share_selection(paths)
-	return app, services
-
-
 def _names(content: bytes) -> list[str]:
 	with zipfile.ZipFile(io.BytesIO(content)) as archive:
 		return sorted(archive.namelist())
 
 
-def test_given_share_session_when_lan_get_download_all_then_zip_attachment_and_temp_deleted(
-	tmp_path, monkeypatch
-) -> None:
-	# given
-	app, services = _share_app(tmp_path, monkeypatch)
-	built: list[Path] = []
-	original = services.share_download_all
-
-	def spy(token):
-		path = original(token)
-		built.append(path)
-		return path
-
-	services.share_download_all = spy
-	# when
-	response = _lan(app).get(f"/api/share/download-all?t={services._share_session_token}")
-	# then
-	assert response.status_code == 200
-	assert response.headers["content-type"] == "application/zip"
-	assert "SpaceMaker-share.zip" in response.headers["content-disposition"]
-	assert _names(response.content) == ["a.txt", "b.txt"]
-	assert len(built) == 1
-	assert not built[0].exists()
-	services.shutdown()
-
-
-def test_given_transfer_session_when_lan_get_download_all_then_zip_attachment_and_temp_deleted(
+def test_given_transfer_session_when_lan_get_download_all_then_zip_attachment_and_lease_released(
 	tmp_path, monkeypatch
 ) -> None:
 	# given
@@ -98,9 +58,9 @@ def test_given_transfer_session_when_lan_get_download_all_then_zip_attachment_an
 	original = services.transfer_download_all
 
 	def spy(token):
-		path = original(token)
+		path, release = original(token)
 		built.append(path)
-		return path
+		return path, release
 
 	services.transfer_download_all = spy
 	# when
@@ -110,16 +70,15 @@ def test_given_transfer_session_when_lan_get_download_all_then_zip_attachment_an
 	assert response.headers["content-type"] == "application/zip"
 	assert "SpaceMaker-transfer.zip" in response.headers["content-disposition"]
 	assert _names(response.content) == ["a.txt", "b.txt"]
-	assert not built[0].exists()
+	assert services._transfer_archives.leases.get(built[0], 0) == 0
 	services.shutdown()
 
 
-@pytest.mark.parametrize("path", ["/api/share/download-all", "/api/transfer/download-all"])
-def test_given_wrong_token_when_get_download_all_then_403(tmp_path, monkeypatch, path) -> None:
+def test_given_wrong_token_when_get_download_all_then_403(tmp_path, monkeypatch) -> None:
 	# given
 	app, services = _transfer_app(tmp_path, monkeypatch)
 	# when
-	response = TestClient(app).get(f"{path}?t=wrong")
+	response = TestClient(app).get("/api/transfer/download-all?t=wrong")
 	# then
 	assert response.status_code == 403
 	services.shutdown()
@@ -147,18 +106,6 @@ def test_given_valid_session_without_items_when_get_transfer_download_all_then_4
 	# then
 	assert response.status_code == 404
 	assert response.json()["detail"] == "nothing to download"
-	services.shutdown()
-
-
-def test_given_all_share_files_vanished_when_get_share_download_all_then_404(tmp_path, monkeypatch) -> None:
-	# given
-	app, services = _share_app(tmp_path, monkeypatch)
-	for name in ("a.txt", "b.txt"):
-		(tmp_path / "shared" / name).unlink()
-	# when
-	response = _lan(app).get(f"/api/share/download-all?t={services._share_session_token}")
-	# then
-	assert response.status_code == 404
 	services.shutdown()
 
 
@@ -191,19 +138,6 @@ def test_given_extra_file_id_and_path_params_when_get_transfer_download_all_then
 	token = services._transfer_session_token
 	# when
 	response = _lan(app).get(f"/api/transfer/download-all?t={token}&file_id=anything&path={secret}")
-	# then
-	assert response.status_code == 200
-	assert _names(response.content) == ["a.txt", "b.txt"]
-	services.shutdown()
-
-
-def test_given_extra_params_when_get_share_download_all_then_only_manifest_zipped(tmp_path, monkeypatch) -> None:
-	# given
-	app, services = _share_app(tmp_path, monkeypatch)
-	secret = tmp_path / "secret.txt"
-	secret.write_text("nope")
-	# when
-	response = _lan(app).get(f"/api/share/download-all?t={services._share_session_token}&file_id=x&path={secret}")
 	# then
 	assert response.status_code == 200
 	assert _names(response.content) == ["a.txt", "b.txt"]
@@ -272,8 +206,7 @@ def test_given_build_failure_when_post_save_all_then_500(tmp_path, monkeypatch) 
 	services.shutdown()
 
 
-@pytest.mark.parametrize("path", ["/api/share/download-all", "/api/transfer/download-all"])
-def test_given_passcode_and_locked_lan_client_when_get_download_all_then_401(tmp_path, monkeypatch, path) -> None:
+def test_given_passcode_and_locked_lan_client_when_get_download_all_then_401(tmp_path, monkeypatch) -> None:
 	# given
 	app, services = _transfer_app(tmp_path, monkeypatch)
 	passcode = NetworkPasscode(FakePasscodeStore(), FakePasscodeCrypto(), FakeClock())
@@ -281,7 +214,7 @@ def test_given_passcode_and_locked_lan_client_when_get_download_all_then_401(tmp
 	passcode.set_passcode("123456")
 	services.network_passcode = passcode
 	# when
-	response = _lan(app).get(f"{path}?t={services._transfer_session_token}")
+	response = _lan(app).get(f"/api/transfer/download-all?t={services._transfer_session_token}")
 	# then
 	assert response.status_code == 401
 	services.shutdown()

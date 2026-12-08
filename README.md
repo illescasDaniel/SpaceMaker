@@ -2,7 +2,7 @@
 
 **Local backup, convert, and gallery for phone media** — a desktop app that keeps your library on your PC and uses your Wi‑Fi network for phone uploads, downloads, and browsing.
 
-![SpaceMaker Home hub — four modules: Photo backup, USB photo backup, Receive files, Send files](docs/assets/readme-home.png)
+![SpaceMaker Home hub](docs/assets/readme-home.png)
 
 SpaceMaker runs as a **local desktop application** (embedded web UI + FastAPI server). Your photos and videos stay under a library folder you choose; optional **LAN URLs and QR codes** let phones on the same network upload, download, or open the gallery without cloud services.
 
@@ -12,10 +12,10 @@ SpaceMaker runs as a **local desktop application** (embedded web UI + FastAPI se
 
 Four modules from one screen — only one Wi‑Fi session at a time:
 
-- **Photo backup** — minimal flow: scan a QR code, files land in your library, convert runs as they arrive, open the gallery when ready.
-- **USB photo backup** — full **Extract → Convert → Visualize** wizard with Wi‑Fi or ADB (cable) and Copy/Move modes.
-- **Receive files** — send arbitrary files from phone to PC into `~/Documents/SpaceMaker/`.
-- **Send files** — pick files or folders on the desktop; phone downloads via QR.
+- **Media Backup** — minimal flow: scan a QR code, files land in your library, convert runs as they arrive, open the gallery when ready.
+- **USB media backup** — full **Extract → Convert → Visualize** wizard with Wi‑Fi or ADB (cable) and Copy/Move modes.
+- **USB file transfer** — copy or move any files from a phone over a cable (ADB or iPhone USB) into `~/Documents/SpaceMaker/`.
+- **Transfers** — a temporary session where PC and phones exchange files, folders and text messages over Wi‑Fi via QR.
 
 ### Backup & convert
 

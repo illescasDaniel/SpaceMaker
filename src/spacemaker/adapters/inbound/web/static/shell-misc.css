@@ -59,20 +59,6 @@
 			margin-top: 0;
 		}
 
-		.share-path-list {
-			list-style: none;
-			margin: 0;
-			padding: 0;
-			font-size: 0.82rem;
-			color: var(--muted);
-			word-break: break-all;
-		}
-
-		.share-path-list li {
-			padding: 0.35rem 0;
-			border-bottom: 1px solid var(--border);
-		}
-
 		/* Transfers screen, drawn like the frames `Transfers / *` of SDD-003: one card with a header, a settings card, Add and the list. */
 		#view-transfers {
 			--transfer-ok-fg: #1b6b3a;
@@ -134,16 +120,24 @@
 
 		.transfer-header {
 			display: flex;
-			align-items: center;
-			gap: 16px;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 12px;
 			margin: 0 0 16px;
 		}
 
+		.qr-with-info.transfer-qr-info {
+			position: relative;
+			flex: 0 0 auto;
+			justify-content: flex-start;
+			gap: 8px;
+		}
+
 		.transfer-qr {
-			flex: 0 0 133px;
+			flex: 0 0 184px;
 			box-sizing: border-box;
-			width: 133px;
-			height: 133px;
+			width: 184px;
+			height: 184px;
 			display: grid;
 			place-items: center;
 			padding: 6px;
@@ -156,6 +150,7 @@
 			width: 100%;
 			height: 100%;
 			display: block;
+			image-rendering: pixelated;
 		}
 
 		.transfer-qr .folder-hint {
@@ -166,16 +161,7 @@
 		}
 
 		.transfer-header-text {
-			flex: 1;
 			min-width: 0;
-		}
-
-		.transfer-lead-row {
-			position: relative;
-			display: flex;
-			align-items: center;
-			gap: 8px;
-			margin: 0 0 8px;
 		}
 
 		.transfer-lead-title {
@@ -185,31 +171,33 @@
 			line-height: 1.2;
 		}
 
-		/* Modifiers on the shared .info-btn / .info-panel (shell-forms.css, shell-components.css). */
-		.info-btn.transfer-info-btn {
-			flex: 0 0 22px;
+		/* Modifiers on the shared .info-btn / .info-panel (shell-forms.css, shell-components.css): filled blue "i" at the QR's top right. */
+		.qr-with-info > .info-btn.transfer-info-btn {
+			flex: 0 0 28px;
+			margin-top: 0;
 			box-sizing: border-box;
-			width: 22px;
-			height: 22px;
+			width: 28px;
+			height: 28px;
 			padding: 0;
-			font-size: 13px;
+			font-size: 14px;
 			font-weight: 600;
-			color: var(--muted);
-			background: transparent;
-			border: 1px solid var(--muted);
+			color: #fff;
+			background: #2d6be4;
+			border: 1px solid #2d6be4;
 		}
 
+		.info-btn.transfer-info-btn:hover,
 		.info-btn.transfer-info-btn[aria-expanded="true"] {
-			color: var(--text);
-			background: var(--surface2);
-			border: 1.5px solid var(--text);
+			color: #fff;
+			background: #1f55c2;
+			border-color: #1f55c2;
 		}
 
 		.info-panel.transfer-info-panel {
 			position: absolute;
 			z-index: 20;
-			top: calc(100% + 4px);
-			left: 0;
+			top: 36px;
+			left: 192px;
 			box-sizing: border-box;
 			width: min(440px, calc(100vw - 2rem));
 			margin: 0;
@@ -221,13 +209,17 @@
 			box-shadow: 0 6px 16px rgba(27, 34, 48, 0.15);
 		}
 
-		.transfer-header-text .url-field {
+		.transfer-info-text {
+			margin: 0 0 10px;
+		}
+
+		.transfer-info-panel .url-field {
 			margin: 0;
 			gap: 8px;
 			align-items: center;
 		}
 
-		.transfer-header-text .url-field input {
+		.transfer-info-panel .url-field input {
 			flex: 0 1 237px;
 			height: 33px;
 			box-sizing: border-box;
@@ -238,7 +230,7 @@
 			text-overflow: ellipsis;
 		}
 
-		.transfer-header-text .url-field .url-copy {
+		.transfer-info-panel .url-field .url-copy {
 			height: 34px;
 			min-width: 68px;
 			padding: 0 17px;
@@ -247,7 +239,7 @@
 			background: var(--surface2);
 		}
 
-		.transfer-header-text .url-field .url-copy.copied .copy-label {
+		.transfer-info-panel .url-field .url-copy.copied .copy-label {
 			display: none;
 		}
 

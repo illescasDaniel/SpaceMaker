@@ -91,7 +91,7 @@
 						<rect x="34" y="28" width="4" height="4" fill="currentColor" stroke="none"/>
 						<rect x="28" y="34" width="4" height="4" fill="currentColor" stroke="none"/>
 					</svg>
-					<span class="module-tile-title">Photo backup</span>
+					<span class="module-tile-title">Media Backup</span>
 				</button>
 				<button type="button" class="module-tile" data-module="usb_photo_backup">
 					<svg class="module-tile-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
@@ -99,7 +99,17 @@
 						<path d="M22 38h4"/>
 						<path d="M10 22h6l2-4h12l2 4h6"/>
 					</svg>
-					<span class="module-tile-title">USB photo backup</span>
+					<span class="module-tile-title">USB media backup</span>
+				</button>
+				<button type="button" class="module-tile" data-module="transfers">
+					<svg class="module-tile-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+						<rect x="10" y="8" width="12" height="20" rx="2"/>
+						<rect x="26" y="18" width="12" height="20" rx="2"/>
+						<path d="M16 32v4M32 14v-4"/>
+						<path d="M13 36h6M29 10h6"/>
+						<path d="M22 24h4"/>
+					</svg>
+					<span class="module-tile-title">Transfers</span>
 				</button>
 				<button type="button" class="module-tile" data-module="usb_file_transfer">
 					<svg class="module-tile-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
@@ -111,32 +121,6 @@
 						<path d="M32 20v8"/>
 					</svg>
 					<span class="module-tile-title">USB file transfer</span>
-				</button>
-				<button type="button" class="module-tile" data-module="receive_files">
-					<svg class="module-tile-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-						<rect x="14" y="8" width="12" height="20" rx="2"/>
-						<path d="M26 22h10v14H18"/>
-						<path d="M32 18l4 4-4 4"/>
-					</svg>
-					<span class="module-tile-title">Receive files</span>
-				</button>
-				<button type="button" class="module-tile" data-module="send_files">
-					<svg class="module-tile-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-						<rect x="8" y="14" width="20" height="14" rx="2"/>
-						<rect x="22" y="22" width="12" height="20" rx="2"/>
-						<path d="M16 28h-4l4-4"/>
-					</svg>
-					<span class="module-tile-title">Send files</span>
-				</button>
-				<button type="button" class="module-tile" data-module="transfers">
-					<svg class="module-tile-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-						<rect x="10" y="8" width="12" height="20" rx="2"/>
-						<rect x="26" y="18" width="12" height="20" rx="2"/>
-						<path d="M16 32v4M32 14v-4"/>
-						<path d="M13 36h6M29 10h6"/>
-						<path d="M22 24h4"/>
-					</svg>
-					<span class="module-tile-title">Transfers</span>
 				</button>
 			</div>
 		</div>
@@ -167,11 +151,11 @@
 		</fieldset>
 	</section>
 
-	<section id="view-easy" class="screen" aria-label="Photo backup">
+	<section id="view-easy" class="screen" aria-label="Media Backup">
 		<nav class="module-breadcrumbs" aria-label="You are here">
 			<button type="button" class="breadcrumb-home">Home</button>
 			<span class="breadcrumb-sep" aria-hidden="true">/</span>
-			<span class="breadcrumb-current" aria-current="page">Photo backup</span>
+			<span class="breadcrumb-current" aria-current="page">Media Backup</span>
 		</nav>
 		<div class="form-banner" id="easy-form-banner" role="alert" hidden></div>
 		<div class="easy-screen">
@@ -208,7 +192,7 @@
 				<div class="info-panel easy-compress-info-panel" id="easy-compress-info-panel" aria-hidden="true">
 					<p>Compress media to <strong>save disk space</strong> and keep photos and videos <strong>web-compatible</strong> for browsing in the gallery.</p>
 					<p><strong>How:</strong> photos convert to <strong>AVIF</strong>. Videos convert to <strong>AV1</strong> when this computer supports hardware encoding; otherwise they stay as received (or use H.264 hardware when available).</p>
-					<p>Your choice is saved and reused the next time you open Photo backup.</p>
+					<p>Your choice is saved and reused the next time you open Media Backup.</p>
 				</div>
 			</div>
 			<div class="easy-progress-block">
@@ -232,47 +216,6 @@
 			<div class="easy-view-gallery-wrap panel-hidden" id="easy-view-gallery-wrap">
 				<button type="button" class="btn btn-primary btn-easy-view-gallery" id="btn-easy-view-gallery">
 					View gallery
-				</button>
-			</div>
-		</div>
-	</section>
-
-	<section id="view-receive-files" class="screen" aria-label="Receive files">
-		<nav class="module-breadcrumbs" aria-label="You are here">
-			<button type="button" class="breadcrumb-home">Home</button>
-			<span class="breadcrumb-sep" aria-hidden="true">/</span>
-			<span class="breadcrumb-current" aria-current="page">Receive files</span>
-		</nav>
-		<div class="easy-screen">
-			<div class="qr-section">
-				<div class="qr-with-info">
-					<div class="easy-qr-wrap qr-frame">
-						<img id="receive-upload-qr" alt="QR code for phone file upload" hidden />
-						<p class="folder-hint" id="receive-upload-wait">Starting receive session…</p>
-					</div>
-					<button type="button" class="info-btn" id="btn-receive-qr-info" title="Show receive URL" aria-expanded="false" aria-controls="receive-qr-info-panel">i</button>
-				</div>
-				<div class="info-panel" id="receive-qr-info-panel" aria-hidden="true">
-					<p style="margin: 0;">If you cannot scan the QR code, open this URL in your phone&apos;s browser (same Wi‑Fi):</p>
-					<div class="url-field">
-						<input type="text" readonly id="receive-qr-url" aria-label="Receive files page URL" value="">
-						<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"/></svg><span class="copied-text" aria-hidden="true">Copied</span></button>
-						<span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
-					</div>
-				</div>
-			</div>
-			<p class="easy-lead">Scan this QR code with your phone. Stay on the same Wi‑Fi, then send any files to this PC.</p>
-			<div class="easy-progress-block">
-				<p class="label" style="margin: 0;">Transfer</p>
-				<p class="status-line" id="receive-transfer-status">0 files received</p>
-				<div class="progress" role="progressbar">
-					<div class="progress-fill" id="receive-transfer-fill" style="width: 0%"></div>
-				</div>
-			</div>
-			<p class="folder-hint" id="receive-dest-hint"></p>
-			<div class="easy-view-gallery-wrap panel-hidden" id="receive-open-wrap">
-				<button type="button" class="btn btn-primary btn-easy-view-gallery" id="btn-open-documents-folder">
-					Open documents folder
 				</button>
 			</div>
 		</div>
@@ -312,7 +255,7 @@
 				<div>
 					<strong>iPhone access is limited</strong>
 					<p class="easy-import-hint" style="margin: 0.35rem 0 0;">
-						Only folders the device exposes over USB are listed (typically Camera). Full document pickers need Wi‑Fi <strong>Receive files</strong> instead.
+						Only folders the device exposes over USB are listed (typically Camera). Full document pickers need Wi‑Fi: use <strong>Transfers</strong> instead.
 					</p>
 				</div>
 			</div>
@@ -352,7 +295,7 @@
 			</div>
 			<p class="field-error" id="uft-dest-error" hidden>Choose an absolute folder path where files should be saved.</p>
 			<div class="info-panel" id="uft-dest-info-panel" aria-hidden="true">
-				<p>Files are saved under the destination folder — by default <code>~/Documents/SpaceMaker/</code> (same root as Receive files). <strong>Browse…</strong> opens the computer’s folder dialog (desktop app only); you can also type an absolute path. The choice is remembered, like the photo backup library root, and <strong>Use default</strong> restores the default. Android user-storage prefixes (<code>storage/self/primary</code>, <code>storage/emulated/0</code>, <code>sdcard</code>) are stripped so a phone path like <code>…/Download/report.pdf</code> lands as <code>Download/report.pdf</code> — not nested under those mount aliases. Remaining nested folders are preserved. No <code>originals/</code> folder and no convert pipeline — files land as-is.</p>
+				<p>Files are saved under the destination folder — by default <code>~/Documents/SpaceMaker/</code> (the same Documents folder Transfers saves to). <strong>Browse…</strong> opens the computer’s folder dialog (desktop app only); you can also type an absolute path. The choice is remembered, like the media backup library root, and <strong>Use default</strong> restores the default. Android user-storage prefixes (<code>storage/self/primary</code>, <code>storage/emulated/0</code>, <code>sdcard</code>) are stripped so a phone path like <code>…/Download/report.pdf</code> lands as <code>Download/report.pdf</code> — not nested under those mount aliases. Remaining nested folders are preserved. No <code>originals/</code> folder and no convert pipeline — files land as-is.</p>
 			</div>
 			<div class="label-row">
 				<p class="label" style="margin: 0;">Mode</p>
@@ -389,7 +332,7 @@
 		</article>
 	</section>
 
-	<!-- PHONE FILE PICKER — in-app screen reached from USB file transfer and USB photo backup Step 1 (Add more) -->
+	<!-- PHONE FILE PICKER — in-app screen reached from USB file transfer and USB media backup Step 1 (Add more) -->
 	<section id="view-device-picker" class="screen" aria-label="Pick from phone">
 		<nav class="module-breadcrumbs" aria-label="You are here">
 			<button type="button" class="breadcrumb-home">Home</button>
@@ -412,7 +355,7 @@
 			</div>
 			<div class="alert alert-warn" id="dp-media-note" hidden>
 				<span class="alert-icon" aria-hidden="true">ⓘ</span>
-				<div>Photo backup only extracts photos and videos. Other files inside a ticked folder are skipped (non-media files are greyed out here).</div>
+				<div>Media Backup only extracts photos and videos. Other files inside a ticked folder are skipped (non-media files are greyed out here).</div>
 			</div>
 			<div class="field device-status connected" id="dp-device-status">
 				<span class="status-dot" aria-hidden="true"></span>
@@ -507,53 +450,6 @@
 		</div>
 	</section>
 
-	<section id="view-send-files" class="screen" aria-label="Send files">
-		<nav class="module-breadcrumbs" aria-label="You are here">
-			<button type="button" class="breadcrumb-home">Home</button>
-			<span class="breadcrumb-sep" aria-hidden="true">/</span>
-			<span class="breadcrumb-current" aria-current="page">Send files</span>
-		</nav>
-		<div class="share-picker">
-			<p class="share-server-only panel-hidden" id="send-server-only-hint">
-				Open SpaceMaker in the desktop app to pick files and folders from this PC.
-			</p>
-			<div class="share-picker-actions" id="send-picker-actions">
-				<div class="add-menu-wrap">
-					<button type="button" class="btn btn-add-more" id="btn-share-add" aria-expanded="false">
-						<span class="add-more-plus" aria-hidden="true">+</span>
-						<span>Add <span class="add-more-sub">(files or folders)</span></span>
-					</button>
-					<ul class="add-menu" hidden>
-						<li><button type="button" id="btn-share-add-files">Files…<span class="add-menu-sub">Pick one or more files</span></button></li>
-						<li><button type="button" id="btn-share-add-folder">Folder…<span class="add-menu-sub">Pick a folder (sent as a zip)</span></button></li>
-					</ul>
-				</div>
-				<button type="button" class="btn btn-ghost" id="btn-share-clear">Clear</button>
-			</div>
-			<ul class="share-path-list" id="share-path-list"></ul>
-		</div>
-		<div class="easy-screen">
-			<div class="qr-section panel-hidden" id="send-qr-section">
-				<div class="qr-with-info">
-					<div class="easy-qr-wrap qr-frame" id="send-qr-wrap">
-						<img id="send-share-qr" alt="QR code for phone download" hidden />
-						<p class="folder-hint" id="send-share-wait">Use Add above, then scan this QR on your phone.</p>
-					</div>
-					<button type="button" class="info-btn" id="btn-send-qr-info" title="Show share URL" aria-expanded="false" aria-controls="send-qr-info-panel">i</button>
-				</div>
-				<div class="info-panel" id="send-qr-info-panel" aria-hidden="true">
-					<p style="margin: 0;">If you cannot scan the QR code, open this URL in your phone&apos;s browser (same Wi‑Fi):</p>
-					<div class="url-field">
-						<input type="text" readonly id="send-qr-url" aria-label="Share download page URL" value="">
-						<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"/></svg><span class="copied-text" aria-hidden="true">Copied</span></button>
-						<span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
-					</div>
-				</div>
-			</div>
-			<p class="easy-lead" id="send-share-lead">Choose files or folders on this PC. Your phone can download files or zipped folders from the page opened by the QR code.</p>
-		</div>
-	</section>
-
 	<section id="view-transfers" class="screen" aria-label="Transfers">
 		<nav class="module-breadcrumbs" aria-label="You are here">
 			<button type="button" class="breadcrumb-home">Home</button>
@@ -562,21 +458,23 @@
 		</nav>
 		<h1 class="transfer-title">Transfers</h1>
 		<div class="transfer-header">
-			<div class="transfer-qr">
-				<img id="transfer-qr" alt="QR code for shared transfer session" hidden />
-				<p class="folder-hint" id="transfer-qr-wait">Starting transfer session…</p>
+			<div class="qr-with-info transfer-qr-info">
+				<div class="transfer-qr">
+					<img id="transfer-qr" alt="QR code for shared transfer session" hidden />
+					<p class="folder-hint" id="transfer-qr-wait">Starting transfer session…</p>
+				</div>
+				<button type="button" class="info-btn transfer-info-btn" id="btn-transfer-info" aria-label="About this session" aria-expanded="false" aria-controls="transfer-session-info">i</button>
+				<div class="info-panel transfer-info-panel" id="transfer-session-info" role="note" aria-hidden="true">
+					<p class="transfer-info-text">Everyone in the session can see and download the items. Who can upload is set below. The session ends when you return to Home.</p>
+					<div class="url-field">
+						<input type="text" readonly id="transfer-qr-url" aria-label="Transfers page URL" value="">
+						<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><span class="copy-label" aria-hidden="true">Copy</span><span class="copied-text" aria-hidden="true">Copied</span></button>
+						<span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+					</div>
+				</div>
 			</div>
 			<div class="transfer-header-text">
-				<div class="transfer-lead-row">
-					<h2 class="transfer-lead-title">Scan with a phone on the same Wi‑Fi</h2>
-					<button type="button" class="info-btn transfer-info-btn" id="btn-transfer-info" aria-label="About this session" aria-expanded="false" aria-controls="transfer-session-info">i</button>
-					<div class="info-panel transfer-info-panel" id="transfer-session-info" role="note" aria-hidden="true">Everyone in the session can see and download the items. Who can upload is set below. The session ends when you return to Home.</div>
-				</div>
-				<div class="url-field">
-					<input type="text" readonly id="transfer-qr-url" aria-label="Transfers page URL" value="">
-					<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><span class="copy-label" aria-hidden="true">Copy</span><span class="copied-text" aria-hidden="true">Copied</span></button>
-					<span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
-				</div>
+				<h2 class="transfer-lead-title">Scan with a phone on the same Wi‑Fi</h2>
 			</div>
 		</div>
 		<div class="share-picker transfer-session">
@@ -617,7 +515,7 @@
 		<nav class="module-breadcrumbs module-breadcrumbs-wide" aria-label="You are here">
 			<button type="button" class="breadcrumb-home">Home</button>
 			<span class="breadcrumb-sep" aria-hidden="true">/</span>
-			<span class="breadcrumb-current" aria-current="page">USB photo backup</span>
+			<span class="breadcrumb-current" aria-current="page">USB media backup</span>
 		</nav>
 		<p class="wizard-intro">
 			Backup, convert, and browse phone media locally. Three sequential steps; each card has its own status.

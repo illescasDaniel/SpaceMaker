@@ -44,9 +44,6 @@ from spacemaker.application.error_recovery import ErrorRecovery
 from spacemaker.application.export_friendly_media import ExportFriendlyMedia
 from spacemaker.application.export_friendly_media_batch import ExportFriendlyMediaBatch
 from spacemaker.application.extract_media import ExtractMedia
-from spacemaker.application.file_share_manifest import (
-	SharedManifestEntry,
-)
 from spacemaker.application.generate_gallery import GenerateGallery
 from spacemaker.application.get_device_preview import GetDevicePreview
 from spacemaker.application.get_gallery_item import GetGalleryItem
@@ -54,7 +51,6 @@ from spacemaker.application.list_device_directory import ListDeviceDirectory
 from spacemaker.application.network_passcode import NetworkPasscode
 from spacemaker.application.promote_originals import PromoteOriginalsToProcessed
 from spacemaker.application.read_device_stream import ReadDeviceStream
-from spacemaker.application.receive_uploaded_documents import ReceiveUploadedDocuments
 from spacemaker.application.receive_uploaded_media import ReceiveUploadedMedia
 from spacemaker.application.reset_library import ResetLibrary
 from spacemaker.application.sync_gallery_index import SyncGalleryIndex
@@ -82,8 +78,10 @@ from spacemaker.bootstrap.paths import (
 	is_absolute_library_path,
 	network_passcode_path,
 	normalize_library_root,
+	transfer_staging_dir,
 	user_preferences_path,
 )
+from spacemaker.bootstrap.services.archive_leases import ArchiveLeases
 from spacemaker.bootstrap.services.jobs import JobsMixin
 from spacemaker.bootstrap.services.lan_sessions import LanSessionMixin
 from spacemaker.bootstrap.services.managed_tools import ManagedToolsService
@@ -176,17 +174,15 @@ class AppServices(SnapshotMixin, LanSessionMixin, JobsMixin, UsbBrowseMixin):
 		self._wifi_upload_token: str = ""
 		self._wifi_token_lock = threading.Lock()
 		self._lan_session_kind: LanSessionKind = LanSessionKind.NONE
-		self._receive_upload_token: str = ""
-		self._share_session_token: str = ""
 		self._transfer_session_token: str = ""
 		self._transfer_items: list[TransferSessionItem] = []
 		self._transfer_staging_root: str = ""
+		# Where each session's staging folder is created (disk-backed; tests point it at a temp folder).
+		self.transfer_staging_parent: Path = transfer_staging_dir()
+		self._transfer_archives = ArchiveLeases()
+		self._transfer_archive_lock = threading.Lock()
 		self._transfer_lock = threading.Lock()
 		self._wifi_uploads_in_flight = 0
-		self._receive_uploads_in_flight = 0
-		self._receive_control: ExtractJobControl | None = None
-		self._share_entries: list[SharedManifestEntry] = []
-		self._share_selection: list[str] = []
 		self._extract_future: Future[None] | None = None
 		self._usb_transfer_control: ExtractJobControl | None = None
 		self._usb_transfer_future: Future[None] | None = None
@@ -206,7 +202,6 @@ class AppServices(SnapshotMixin, LanSessionMixin, JobsMixin, UsbBrowseMixin):
 			stream_url=self._device_stream_url,
 		)
 		self.receive_uploaded = ReceiveUploadedMedia(self.filesystem)
-		self.receive_documents = ReceiveUploadedDocuments(self.filesystem)
 		self.content_hasher = Sha256ContentHasher()
 		self.stage_transfer = StageTransferItem(self.filesystem, self.content_hasher)
 		self.stage_text_message = StageTextMessage(self.filesystem, self.content_hasher, self.stage_transfer)
@@ -315,16 +310,6 @@ class AppServices(SnapshotMixin, LanSessionMixin, JobsMixin, UsbBrowseMixin):
 		if not root.is_dir():
 			return 0
 		return 1 if any(path.is_file() for path in root.rglob("*")) else 0
-
-	def _documents_receive_file_count(self) -> int:
-		root = Path(self._documents_receive_root)
-		if not root.is_dir():
-			return 0
-		count = 0
-		for path in root.rglob("*"):
-			if path.is_file():
-				count += 1
-		return count
 
 	async def remove_gallery_item(self, library_root: str, relative_path: str) -> bool:
 		removed = self.delete_gallery_item.run(library_root, relative_path)

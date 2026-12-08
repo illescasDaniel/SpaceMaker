@@ -79,7 +79,7 @@ def create_fastapi_app(services: AppServices) -> FastAPI:
 		if path == "/" or path.startswith("/gallery") or path.startswith("/static/"):
 			for key, value in NO_CACHE_HEADERS.items():
 				response.headers[key] = value
-		if path == "/" or path.startswith("/gallery") or path in {"/upload", "/receive", "/share", "/transfer"}:
+		if path == "/" or path.startswith("/gallery") or path in {"/upload", "/transfer"}:
 			client_host = request.client.host if request.client else None
 			if is_loopback_client_host(client_host):
 				response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY_DESKTOP

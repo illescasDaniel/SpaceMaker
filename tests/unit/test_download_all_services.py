@@ -33,48 +33,17 @@ def _stage(services: AppServices, tmp_path: Path, name: str, data: bytes, origin
 	assert item is not None
 
 
-def _share_services(tmp_path: Path, *names: str) -> tuple[AppServices, str]:
-	services = AppServices(port=8765, bind_host="127.0.0.1")
-	paths = []
-	for name in names:
-		path = tmp_path / "shared" / name
-		path.parent.mkdir(parents=True, exist_ok=True)
-		path.write_bytes(name.encode())
-		paths.append(str(path))
-	services.set_share_selection(paths)
-	return services, services._share_session_token
-
-
 def test_given_transfer_items_from_pc_and_phone_when_transfer_download_all_then_zip_has_both(tmp_path) -> None:
 	# given
 	services = _transfer_services(tmp_path)
 	_stage(services, tmp_path, "notes.txt", b"pc", TransferOrigin.PC)
 	_stage(services, tmp_path, "report.pdf", b"phone", TransferOrigin.PHONE)
 	# when
-	zip_path = services.transfer_download_all(services._transfer_session_token)
+	zip_path, release = services.transfer_download_all(services._transfer_session_token)
 	# then
 	with zipfile.ZipFile(zip_path) as archive:
 		assert sorted(archive.namelist()) == ["notes.txt", "report.pdf"]
-	zip_path.unlink()
-	services.shutdown()
-
-
-def test_given_share_of_file_and_folder_when_share_download_all_then_zip_has_relative_paths(tmp_path) -> None:
-	# given
-	services = AppServices(port=8765, bind_host="127.0.0.1")
-	report = tmp_path / "report.pdf"
-	report.write_bytes(b"r")
-	folder = tmp_path / "vacation"
-	(folder / "day2").mkdir(parents=True)
-	(folder / "a.jpg").write_bytes(b"a")
-	(folder / "day2" / "b.jpg").write_bytes(b"b")
-	services.set_share_selection([str(report), str(folder)])
-	# when
-	zip_path = services.share_download_all(services._share_session_token)
-	# then
-	with zipfile.ZipFile(zip_path) as archive:
-		assert sorted(archive.namelist()) == ["report.pdf", "vacation/a.jpg", "vacation/day2/b.jpg"]
-	zip_path.unlink()
+	release()
 	services.shutdown()
 
 
@@ -101,16 +70,6 @@ def test_given_ended_session_when_transfer_download_all_then_permission_error(tm
 	services.shutdown()
 
 
-def test_given_wrong_token_when_share_download_all_then_permission_error(tmp_path) -> None:
-	# given
-	services, _token = _share_services(tmp_path, "a.txt", "b.txt")
-	# when
-	# then
-	with pytest.raises(PermissionError):
-		services.share_download_all("wrong")
-	services.shutdown()
-
-
 def test_given_empty_transfer_session_when_transfer_download_all_then_nothing_to_download(tmp_path) -> None:
 	# given
 	services = _transfer_services(tmp_path)
@@ -118,31 +77,6 @@ def test_given_empty_transfer_session_when_transfer_download_all_then_nothing_to
 	# then
 	with pytest.raises(NothingToDownloadError):
 		services.transfer_download_all(services._transfer_session_token)
-	services.shutdown()
-
-
-def test_given_share_file_vanished_when_share_download_all_then_other_files_zipped(tmp_path) -> None:
-	# given
-	services, token = _share_services(tmp_path, "a.txt", "b.txt", "c.txt")
-	(tmp_path / "shared" / "b.txt").unlink()
-	# when
-	zip_path = services.share_download_all(token)
-	# then
-	with zipfile.ZipFile(zip_path) as archive:
-		assert sorted(archive.namelist()) == ["a.txt", "c.txt"]
-	zip_path.unlink()
-	services.shutdown()
-
-
-def test_given_all_share_files_vanished_when_share_download_all_then_nothing_to_download(tmp_path) -> None:
-	# given
-	services, token = _share_services(tmp_path, "a.txt", "b.txt")
-	(tmp_path / "shared" / "a.txt").unlink()
-	(tmp_path / "shared" / "b.txt").unlink()
-	# when
-	# then
-	with pytest.raises(NothingToDownloadError):
-		services.share_download_all(token)
 	services.shutdown()
 
 

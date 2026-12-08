@@ -11,21 +11,12 @@ import secrets
 import shutil
 import tempfile
 import uuid
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
 from spacemaker.application.easy_session import should_auto_start_wifi_extract
-from spacemaker.application.file_share_manifest import (
-	EMPTY_SHARE_FOLDER_MESSAGE,
-	EmptyShareSelectionError,
-	ShareDownloadTarget,
-	build_share_manifest,
-	count_shareable_files_in_root,
-	dedupe_share_selection_paths,
-	prune_share_selection_paths,
-	write_folder_zip,
-)
 from spacemaker.application.transfer_session import (
 	EMPTY_TRANSFER_FOLDER_MESSAGE,
 	EmptyTransferFolderError,
@@ -35,7 +26,6 @@ from spacemaker.bootstrap.paths import display_user_path
 from spacemaker.domain.app_module import AppModule, LanSessionKind
 from spacemaker.domain.connection import ConnectionMethod
 from spacemaker.domain.download_all import DownloadAllItem, DownloadAllKind
-from spacemaker.domain.extract_control import ExtractJobControl
 from spacemaker.domain.jobs import JobPhase
 from spacemaker.domain.library import JobProgress, TransferMode
 from spacemaker.domain.transfer_save import (
@@ -64,6 +54,9 @@ from spacemaker.domain.ui_mode import UiMode
 from spacemaker.domain.usb_file_transfer import default_transfer_folders
 
 
+_STAGING_PREFIX = "spacemaker-transfer-"
+
+
 class LanSessionMixin:
 	def _clear_wifi_token(self: AppServices) -> None:
 		with self._wifi_token_lock:
@@ -78,26 +71,6 @@ class LanSessionMixin:
 			self._lan_session_kind = LanSessionKind.PHOTO_UPLOAD
 		return token
 
-	def receive_token_valid(self: AppServices, token: str) -> bool:
-		if not token:
-			return False
-		with self._wifi_token_lock:
-			return (
-				self._lan_session_kind is LanSessionKind.RECEIVE_FILES
-				and bool(self._receive_upload_token)
-				and secrets.compare_digest(self._receive_upload_token, token)
-			)
-
-	def share_token_valid(self: AppServices, token: str) -> bool:
-		if not token:
-			return False
-		with self._wifi_token_lock:
-			return (
-				self._lan_session_kind is LanSessionKind.SEND_FILES
-				and bool(self._share_session_token)
-				and secrets.compare_digest(self._share_session_token, token)
-			)
-
 	def transfer_token_valid(self: AppServices, token: str) -> bool:
 		if not token:
 			return False
@@ -108,27 +81,13 @@ class LanSessionMixin:
 				and secrets.compare_digest(self._transfer_session_token, token)
 			)
 
-	def _clear_receive_session(self: AppServices) -> None:
-		with self._wifi_token_lock:
-			self._receive_upload_token = ""
-			if self._lan_session_kind is LanSessionKind.RECEIVE_FILES:
-				self._lan_session_kind = LanSessionKind.NONE
-		with self.session._lock:
-			if self.session.receive_files_phase in {JobPhase.RUNNING, JobPhase.PAUSED}:
-				self.session.receive_files_phase = JobPhase.STOPPED
-		self._receive_control = None
-
-	def _clear_share_session(self: AppServices) -> None:
-		with self._wifi_token_lock:
-			self._share_session_token = ""
-			if self._lan_session_kind is LanSessionKind.SEND_FILES:
-				self._lan_session_kind = LanSessionKind.NONE
-
 	def _wipe_transfer_staging(self: AppServices) -> None:
-		import shutil
-
 		root = self._transfer_staging_root
 		self._transfer_staging_root = ""
+		with self._transfer_archive_lock:
+			self._transfer_archives.sweep()
+			# Releases that arrive after this are no-ops; the rmtree below removes whatever is left.
+			self._transfer_archives.clear()
 		with self._transfer_lock:
 			self._transfer_items = []
 		if root and Path(root).is_dir():
@@ -156,10 +115,7 @@ class LanSessionMixin:
 				self.stop_extract()
 		elif extract_phase in {JobPhase.RUNNING, JobPhase.PAUSED} and method is ConnectionMethod.WIFI:
 			self.stop_extract()
-		self._clear_receive_session()
-		self._clear_share_session()
 		self._clear_transfer_session()
-		self._share_entries = []
 
 	def enter_module(self: AppServices, module: AppModule) -> None:
 		self.stop_active_lan_session()
@@ -191,12 +147,6 @@ class LanSessionMixin:
 				self.session.last_error = ""
 		if module is AppModule.PHOTO_BACKUP:
 			self.bootstrap_photo_backup()
-		elif module is AppModule.RECEIVE_FILES:
-			self.start_receive_files_session()
-		elif module is AppModule.SEND_FILES:
-			self._share_selection = []
-			self._share_entries = []
-			self._clear_share_session()
 		elif module is AppModule.USB_FILE_TRANSFER:
 			self.reconcile_device_selection(ConnectionMethod.ADB)
 		elif module is AppModule.TRANSFERS:
@@ -207,7 +157,6 @@ class LanSessionMixin:
 		self.stop_usb_transfer_and_wait(timeout_seconds=30.0)
 		self.stop_extract_and_wait(timeout_seconds=30.0)
 		self.release_device_mounts()
-		self._share_selection = []
 		with self.session._lock:
 			self.session.active_module = AppModule.HOME
 			self.session.transfer_extra_paths = []
@@ -216,7 +165,12 @@ class LanSessionMixin:
 	def start_transfers_session(self: AppServices) -> None:
 
 		self._wipe_transfer_staging()
-		self._transfer_staging_root = tempfile.mkdtemp(prefix="spacemaker-transfer-")
+		parent = Path(self.transfer_staging_parent)
+		parent.mkdir(parents=True, exist_ok=True)
+		# A crashed run leaves its staging folder behind: nothing else owns these folders.
+		for leftover in parent.glob(f"{_STAGING_PREFIX}*"):
+			shutil.rmtree(leftover, ignore_errors=True)
+		self._transfer_staging_root = tempfile.mkdtemp(prefix=_STAGING_PREFIX, dir=parent)
 		self.transfer_auto_save.session_started()
 		self.prepare_transfer_zip.session_started()
 		token = secrets.token_urlsafe(24)
@@ -388,8 +342,9 @@ class LanSessionMixin:
 			raise FileNotFoundError("transfer item not found")
 		return Path(item.source_path).read_bytes().decode("utf-8")
 
-	def transfer_download_all(self: AppServices, token: str) -> Path:
-		"""Zip every ready transfer item into a temp file; the caller deletes it. Raises PermissionError when
+	def transfer_download_all(self: AppServices, token: str) -> tuple[Path, Callable[[], None]]:
+		"""Zip every ready transfer item; returns the archive and a one-shot ``release`` the caller must call when
+		done with it (the archive is deleted only once replaced and unleased). Raises PermissionError when
 		ended, ``TransferStillPreparingError`` when a zip is still building after the wait."""
 		if not self.transfer_token_valid(token):
 			raise PermissionError("transfer session ended")
@@ -402,7 +357,7 @@ class LanSessionMixin:
 			active = self._lan_session_kind is LanSessionKind.TRANSFERS and bool(token)
 		if not active:
 			raise PermissionError("transfer session ended")
-		zip_path = self._build_transfer_zip()
+		zip_path, release = self._build_transfer_zip()
 		try:
 			saved = self.save_transfer_to_documents.save(
 				source_path=str(zip_path),
@@ -410,14 +365,14 @@ class LanSessionMixin:
 				documents_root=self.transfer_save_folder.folder(),
 			)
 		finally:
-			zip_path.unlink(missing_ok=True)
+			release()
 		return {
 			"saved_path": saved.saved_path,
 			"saved_name": saved.saved_name,
 			"saved_path_display": display_user_path(saved.saved_path),
 		}
 
-	def _build_transfer_zip(self: AppServices) -> Path:
+	def _build_transfer_zip(self: AppServices) -> tuple[Path, Callable[[], None]]:
 		"""Wait for zips that are building (like a download), then archive the ready items that still exist."""
 		with self._transfer_lock:
 			building = [item.file_id for item in self._transfer_items if item.state is TransferItemState.PREPARING]
@@ -429,10 +384,33 @@ class LanSessionMixin:
 				for item in self._transfer_items
 				if item.state is TransferItemState.READY
 			]
-		return self._build_download_all_zip(DownloadAllKind.TRANSFER, items)
+		staging = self._transfer_staging_root
+		if not staging:
+			raise PermissionError("transfer session ended")
+		# The archive lives in staging (removed with the session). Building happens outside the lock and never
+		# touches ``current``; the previous archive is deleted once replaced and no download holds a lease.
+		archive = self._build_download_all_zip(DownloadAllKind.TRANSFER, items, directory=staging)
+		with self._transfer_archive_lock:
+			if self._transfer_staging_root != staging:
+				archive.unlink(missing_ok=True)
+				raise PermissionError("transfer session ended")
+			self._transfer_archives.publish(archive)
+		released = False
 
-	def _build_download_all_zip(self: AppServices, kind: DownloadAllKind, items: list[DownloadAllItem]) -> Path:
-		fd, name = tempfile.mkstemp(prefix=f"spacemaker-{kind.value}-all-", suffix=".zip")
+		def release() -> None:
+			nonlocal released
+			with self._transfer_archive_lock:
+				if released:
+					return
+				released = True
+				self._transfer_archives.release(archive)
+
+		return archive, release
+
+	def _build_download_all_zip(
+		self: AppServices, kind: DownloadAllKind, items: list[DownloadAllItem], *, directory: str | None = None
+	) -> Path:
+		fd, name = tempfile.mkstemp(prefix=f"spacemaker-{kind.value}-all-", suffix=".zip", dir=directory)
 		os.close(fd)
 		destination = Path(name)
 		try:
@@ -704,153 +682,6 @@ class LanSessionMixin:
 		):
 			self.start_extract()
 		self.maybe_start_convert_drain()
-
-	def start_receive_files_session(self: AppServices) -> None:
-		self.filesystem.ensure_parent_directory(str(Path(self._documents_receive_root) / "placeholder"))
-		Path(self._documents_receive_root).mkdir(parents=True, exist_ok=True)
-		self._receive_control = ExtractJobControl(on_paused=self._on_receive_paused)
-		with self.session._lock:
-			self.session.receive_files_phase = JobPhase.RUNNING
-			self.session.receive_files_progress = JobProgress(0, 0)
-		token = secrets.token_urlsafe(24)
-		with self._wifi_token_lock:
-			self._receive_upload_token = token
-			self._lan_session_kind = LanSessionKind.RECEIVE_FILES
-		self.push_state()
-
-	def _on_receive_paused(self: AppServices) -> None:
-		with self.session._lock:
-			self.session.receive_files_phase = JobPhase.PAUSED
-		self.push_state()
-
-	def receive_session_accepts_uploads(self: AppServices) -> bool:
-		with self.session._lock:
-			if self.session.receive_files_phase is not JobPhase.RUNNING:
-				return False
-		control = self._receive_control
-		if control is None:
-			return False
-		return control.accepts_new_file()
-
-	def record_receive_upload_progress(self: AppServices) -> None:
-		with self.session._lock:
-			completed = self.session.receive_files_progress.completed + 1
-			self.session.receive_files_progress = JobProgress(completed=completed, total=completed)
-		self.push_state()
-
-	def handle_receive_upload(
-		self: AppServices, token: str, raw_relative: str, temp_path: str, incoming_size: int
-	) -> None:
-		if not self.receive_token_valid(token):
-			raise PermissionError("receive session ended")
-		control = self._receive_control
-		if control is None or not control.accepts_new_file():
-			raise PermissionError("receive session paused or stopped")
-		self._receive_uploads_in_flight += 1
-		try:
-			outcome = self.receive_documents.ingest(
-				self._documents_receive_root,
-				raw_relative,
-				temp_path=temp_path,
-				incoming_size=incoming_size,
-			)
-		finally:
-			self._receive_uploads_in_flight = max(0, self._receive_uploads_in_flight - 1)
-			if control is not None:
-				control.after_file()
-		if outcome.disposition.value in {"saved", "skipped"}:
-			self.record_receive_upload_progress()
-
-	def set_share_selection(self: AppServices, paths: list[str]) -> None:
-		raw = [p.strip() for p in paths if p and p.strip()]
-		raw = dedupe_share_selection_paths(raw)
-		clean, _had_empty_folder = prune_share_selection_paths(raw)
-		entries = build_share_manifest(clean)
-		if raw and not entries:
-			raise EmptyShareSelectionError(EMPTY_SHARE_FOLDER_MESSAGE)
-		if clean == self._share_selection and self._share_entries:
-			return
-		self._share_selection = clean
-		self._share_entries = entries
-		if not entries:
-			self._clear_share_session()
-			self.push_state()
-			return
-		with self._wifi_token_lock:
-			if self._lan_session_kind is not LanSessionKind.SEND_FILES or not self._share_session_token:
-				self._share_session_token = secrets.token_urlsafe(24)
-				self._lan_session_kind = LanSessionKind.SEND_FILES
-		self.push_state()
-
-	def resolve_share_download(self: AppServices, token: str, entry_id: str) -> ShareDownloadTarget | None:
-		if not self.share_token_valid(token):
-			return None
-		for entry in self._share_entries:
-			if entry.entry_id != entry_id:
-				continue
-			path = Path(entry.absolute_path)
-			if entry.kind == "file":
-				if not path.is_file():
-					return None
-				return ShareDownloadTarget(
-					kind="file",
-					source_path=path,
-					download_filename=path.name,
-				)
-			if entry.kind == "folder_zip":
-				if not path.is_dir():
-					return None
-				if count_shareable_files_in_root(path) < 1:
-					return None
-				safe_name = entry.display_name.replace('"', "").strip() or "folder"
-				return ShareDownloadTarget(
-					kind="folder_zip",
-					source_path=path,
-					download_filename=f"{safe_name}.zip",
-				)
-		return None
-
-	def share_download_all(self: AppServices, token: str) -> Path:
-		"""Zip every shared entry into a temp file; the caller deletes it. Raises PermissionError when ended."""
-		if not self.share_token_valid(token):
-			raise PermissionError("share session ended")
-		items = [
-			DownloadAllItem(entry.display_name, entry.absolute_path, is_folder=entry.kind == "folder_zip")
-			for entry in self._share_entries
-		]
-		return self._build_download_all_zip(DownloadAllKind.SHARE, items)
-
-	def materialize_share_folder_zip(self: AppServices, folder_root: Path) -> Path:
-		import tempfile
-
-		fd, name = tempfile.mkstemp(prefix="spacemaker-share-", suffix=".zip")
-		os.close(fd)
-		dest = Path(name)
-		write_folder_zip(folder_root, dest)
-		return dest
-
-	def shared_file_for_download(self: AppServices, token: str, entry_id: str) -> Path | None:
-		target = self.resolve_share_download(token, entry_id)
-		if target is None or target.kind != "file":
-			return None
-		return target.source_path
-
-	def share_manifest(self: AppServices, token: str) -> list[dict[str, str]]:
-		if not self.share_token_valid(token):
-			return []
-		out: list[dict[str, str]] = []
-		for entry in self._share_entries:
-			row: dict[str, str] = {
-				"id": entry.entry_id,
-				"name": entry.display_name,
-				"kind": entry.kind,
-			}
-			if entry.kind == "folder_zip":
-				row["download_name"] = f"{entry.display_name}.zip"
-			else:
-				row["download_name"] = entry.display_name
-			out.append(row)
-		return out
 
 	def wifi_token_valid(self: AppServices, token: str) -> bool:
 		if not token:
