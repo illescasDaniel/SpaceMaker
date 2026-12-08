@@ -1,0 +1,12 @@
+snapshot says [["report.pdf","unavailable"]]
+after click +2s {"moved":false,"rows":29}
+after click +4s {"moved":false,"rows":29}
+after click +6s {"moved":false,"rows":29}
+after click +8s {"moved":false,"rows":29}
+after click +10s {"moved":false,"rows":29}
+after click +12s {"moved":false,"rows":29}
+snapshot says [["report.pdf","unavailable"]]
+after policy toggle {"moved":true,"rows":29}
+after policy toggle back {"moved":true,"rows":29}
+[desk] HTTP 404 POST http://127.0.0.1:55477/api/transfer/save
+[desk] error: Failed to load resource: the server responded with a status of 404 (Not Found)

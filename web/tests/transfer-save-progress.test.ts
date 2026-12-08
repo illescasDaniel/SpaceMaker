@@ -4,6 +4,7 @@ import {
 	failureText,
 	progressBarElement,
 	progressPercent,
+	saveBadgeFor,
 	saveRowKind,
 } from "../src/transfer-save-progress.ts";
 import type { TransferSaveItem } from "../src/types.ts";
@@ -84,5 +85,28 @@ describe("progress elements", () => {
 		const note = failureNoteElement(save({ state: "failed", failure: "F1" }));
 		expect(note.getAttribute("role")).toBe("status");
 		expect(note.textContent).toBe("Not saved: folder not writable");
+	});
+});
+
+describe("saveBadgeFor", () => {
+	it("given a ready file that is not saved when asked then Not downloaded", () => {
+		expect(saveBadgeFor("file", "ready", "download")).toBe("Not downloaded");
+		expect(saveBadgeFor("folder_zip", "ready", "download")).toBe("Not downloaded");
+	});
+
+	it("given a ready file that is saved when asked then Saved", () => {
+		expect(saveBadgeFor("file", "ready", "saved")).toBe("Saved");
+	});
+
+	it("given a message, a row being saved or a failed save when asked then no pill", () => {
+		expect(saveBadgeFor("text", "ready", "download")).toBeNull();
+		expect(saveBadgeFor("file", "ready", "saving")).toBeNull();
+		expect(saveBadgeFor("file", "ready", "failed")).toBeNull();
+	});
+
+	it("given a preparing, unavailable or failed row when asked then the state badge owns the line", () => {
+		for (const state of ["preparing", "unavailable", "failed"]) {
+			expect(saveBadgeFor("file", state, "download")).toBeNull();
+		}
 	});
 });

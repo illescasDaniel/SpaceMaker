@@ -40,7 +40,7 @@ def test_given_transfer_upload_when_home_then_staged_files_deleted(tmp_path):
 		origin=TransferOrigin.PHONE,
 	)
 	assert item is not None
-	staged = Path(item.staged_path)
+	staged = Path(item.source_path)
 	assert staged.is_file()
 	services.leave_module_for_home()
 
@@ -77,7 +77,7 @@ def test_given_transfer_item_when_save_to_documents_then_copy_persists_after_hom
 	assert saved["saved_name"] == "notes.txt"
 	assert Path(saved["saved_path"]).read_text(encoding="utf-8") == "keep-me"
 	assert (docs / "notes.txt").is_file()
-	assert not Path(item.staged_path).exists()
+	assert not Path(item.source_path).exists()
 
 	services.shutdown()
 

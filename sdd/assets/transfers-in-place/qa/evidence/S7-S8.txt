@@ -1,0 +1,7 @@
+# S7 / S8 (phone tab, 390 px, LAN URL, driven with in-page JS for the upload)
+S7: policy flipped anyone_with_qr (loopback POST) at epoch 1796748434.630570996; open phone page (no reload) hid the upload card at epoch 1796748437.283 -> ~2.65 s (<6 s).
+S8: card visible at upload time (cardVisibleAtUpload=true); PC flipped to pc_only 0.5 s earlier (1796748445.658985001); in-page upload of notes.txt:
+  app.log: 'POST /api/transfer?t=... 403 Forbidden' after 'POST /api/transfer/upload-policy 200'
+  page text: 'The PC turned off uploads. Nothing was added. You can still download.' + 'Uploads are off' card; item count stayed 15; no notes.txt in session list; save folder unchanged.
+Screenshots: shots/phone-uploads-off.jpg ; banner shot: /home/daniel/.claude/projects/-home-daniel-Projects-Code-Python-SpaceMaker/9ae36548-0566-4438-9cc7-0e9a05c00a0a/tool-results/mcp-Claude_Browser-blob-1796748449677-gj3n78.jpg
+Visual compare vs phone-uploads-off.png / phone-upload-refused.png: copy identical; differences: Download all is a solid blue full-width button ABOVE the list (frame: outlined, BELOW the list); row download buttons solid blue (frame: grey outline); page has 15 items vs frame 3 (data).

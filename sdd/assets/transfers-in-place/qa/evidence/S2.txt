@@ -1,0 +1,27 @@
+# S2
+add /tmp/sdd-tip-qa/src/Reports/report.pdf -> http=200 t=0.023754
+[('report.pdf', 'file', 'ready', None)]
+-- different path, different bytes
+add /tmp/sdd-tip-qa/src/a/report.pdf -> http=200 t=0.026720
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None)]
+-- different path, identical bytes to original
+add /tmp/sdd-tip-qa/src/d/report.pdf -> http=200 t=0.024087
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None)]
+-- c identical to a (report (2))
+add /tmp/sdd-tip-qa/src/c/report.pdf -> http=200 t=0.014754
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None), ('report (3).pdf', 'file', 'ready', None)]
+-- another distinct
+add /tmp/sdd-tip-qa/src/b/report.pdf -> http=200 t=0.030963
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None), ('report (3).pdf', 'file', 'ready', None), ('report (4).pdf', 'file', 'ready', None)]
+-- same folder twice
+add /tmp/sdd-tip-qa/vac2/vacation -> http=200 t=0.028483
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None), ('report (3).pdf', 'file', 'ready', None), ('report (4).pdf', 'file', 'ready', None), ('vacation.zip', 'folder_zip', 'ready', None)]
+add /tmp/sdd-tip-qa/vac2/vacation -> http=200 t=0.030259
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None), ('report (3).pdf', 'file', 'ready', None), ('report (4).pdf', 'file', 'ready', None), ('vacation.zip', 'folder_zip', 'ready', None)]
+-- diff folder same name
+add /tmp/sdd-tip-qa/vac3/vacation -> http=200 t=0.070912
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None), ('report (3).pdf', 'file', 'ready', None), ('report (4).pdf', 'file', 'ready', None), ('vacation.zip', 'folder_zip', 'ready', None), ('vacation (2).zip', 'folder_zip', 'ready', None)]
+add /tmp/sdd-tip-qa/vac3/vacation -> http=200 t=0.033201
+[('report.pdf', 'file', 'ready', None), ('report (2).pdf', 'file', 'ready', None), ('report (3).pdf', 'file', 'ready', None), ('report (4).pdf', 'file', 'ready', None), ('vacation.zip', 'folder_zip', 'ready', None), ('vacation (2).zip', 'folder_zip', 'ready', None)]
+tb3241dda6217
+tba84f95875a5

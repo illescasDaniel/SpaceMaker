@@ -4,6 +4,7 @@ from typing import Protocol
 
 from spacemaker.domain.gallery_index import FileStat
 from spacemaker.domain.library import LibraryFolder
+from spacemaker.domain.transfer_zip import FolderFileListing
 
 
 class FileSystemPort(Protocol):
@@ -14,6 +15,8 @@ class FileSystemPort(Protocol):
 	def file_stat(self, path: str) -> FileStat: ...
 
 	def exists(self, path: str) -> bool: ...
+
+	def directory_exists(self, path: str) -> bool: ...
 
 	def move_file(self, source: str, destination: str) -> None: ...
 
@@ -43,4 +46,11 @@ class FileSystemPort(Protocol):
 		"""Create an empty temp file (outside the library) and return its path; the caller deletes it
 		with ``delete_file`` (device previews: every outcome).
 		"""
+		...
+
+	def list_folder_regular_files(self, folder: str) -> FolderFileListing:
+		"""Every regular file under ``folder`` as an archive entry named by its path inside the folder, with
+		their combined size. Symlinks (to files or folders) are skipped, never followed; empty subfolders are
+		omitted; a missing or unreadable folder lists as empty. Order is stable: a folder's files by name,
+		then its subfolders by name. One walk, no more than one stat per file."""
 		...

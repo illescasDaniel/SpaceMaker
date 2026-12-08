@@ -10,6 +10,9 @@ class FakeFs:
 	def exists(self, path: str) -> bool:
 		return Path(path).is_file()
 
+	def directory_exists(self, path: str) -> bool:
+		return Path(path).is_dir()
+
 	def file_size(self, path: str) -> int:
 		return Path(path).stat().st_size
 

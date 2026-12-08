@@ -58,3 +58,39 @@ describe("save problem banner", () => {
 		expect(document.getElementById("transfer-save-problem")).toBeNull();
 	});
 });
+
+describe("Use default and the folder shown", () => {
+	const DEFAULT = { path: "/home/u/Documents/SpaceMaker", display: "~/Documents/SpaceMaker/" };
+	const field = () => document.getElementById("transfer-save-folder-text") as HTMLInputElement;
+	const reset = () => document.getElementById("btn-transfer-save-default") as HTMLButtonElement;
+
+	it("given the default folder when shown then the field reads ~/… and Use default is hidden", () => {
+		updateTransferSaveSettings({ ...SNAPSHOT, folder: "/home/u/Documents/SpaceMaker" }, DEFAULT);
+		expect(field().value).toBe("~/Documents/SpaceMaker");
+		expect(field().dataset["path"]).toBe("/home/u/Documents/SpaceMaker");
+		expect(reset().hidden).toBe(true);
+	});
+
+	it("given a custom folder when shown then the field shows its path and Use default is offered", () => {
+		updateTransferSaveSettings({ ...SNAPSHOT, folder: "/data/phone-files" }, DEFAULT);
+		expect(field().value).toBe("/data/phone-files");
+		expect(reset().hidden).toBe(false);
+	});
+
+	it("given no default from the snapshot when shown then the folder is shown as sent and Use default stays hidden", () => {
+		updateTransferSaveSettings(SNAPSHOT);
+		expect(field().value).toBe(SNAPSHOT.folder);
+		expect(reset().hidden).toBe(true);
+	});
+});
+
+describe("Auto-download switch", () => {
+	it("given auto-download on when shown then the switch is checked and named Auto-download", () => {
+		updateTransferSaveSettings(SNAPSHOT);
+		const auto = document.getElementById("transfer-save-auto") as HTMLInputElement;
+		expect(auto.getAttribute("role")).toBe("switch");
+		expect(auto.checked).toBe(true);
+		const label = document.getElementById(auto.getAttribute("aria-labelledby") ?? "");
+		expect(label?.textContent).toBe("Auto-download");
+	});
+});

@@ -1,0 +1,36 @@
+policy start true
+Space on Only this PC -> uploads_allowed false | focus button "Only this PC" outline=auto 1px
+Space on This PC and anyone (focused via focus()) -> uploads_allowed true | focus button "This PC and anyone with the QR" outline=auto 1px
+Enter on Only this PC -> false | focus button "Only this PC" outline=auto 1px
+Tab -> button "This PC and anyone with the QR" outline=auto 1px
+Space on focused-by-Tab anyone -> true | focus button "This PC and anyone with the QR" outline=auto 1px
+Enter on it -> true
+switch Space: true -> false
+prefs after Space toggle (snapshot): 404
+switch Space again -> true
+== tab order incl. list
+1: input "Transfers page URL" outline=solid 2px
+2: button "Copy URL" outline=solid 2px
+3: input "on" outline=solid 2px
+4: input "/tmp/sdd-tip-qa2/save" outline=auto 1px
+5: button "Use default" outline=auto 1px
+6: button "Only this PC" outline=auto 1px
+7: button "This PC and anyone with the QR" outline=auto 1px
+8: button "+ Add ▾" outline=solid 2px
+9: button "Download all" outline=auto 1px
+10: button "Download" outline=auto 1px
+11: button "Download" outline=auto 1px
+12: button "Download" outline=auto 1px
+13: body
+14: button "Home" outline=auto 1px
+== phone 360
+phone 360 overflow: {"sw":345,"cw":360}
+1: button "Choose files or folder" outline=auto 1px
+2: button "Send a message" outline=auto 1px
+3: a "Download" outline=auto 1px
+4: a "Download" outline=auto 1px
+5: a "Download" outline=auto 1px
+6: a "Download all (.zip)" outline=auto 1px
+7: body
+8: button "Choose files or folder" outline=auto 1px
+console: 

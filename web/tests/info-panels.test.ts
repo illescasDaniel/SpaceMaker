@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindInfoPanels } from "../src/info-panels.ts";
+import { bindInfoPanels, closeInfoPanel } from "../src/info-panels.ts";
 
 const HTML = `
 <div>
@@ -58,6 +58,20 @@ describe("info panels", () => {
 		byId("btn-b").focus();
 		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 		expect(document.activeElement).toBe(byId("btn-b"));
+	});
+
+	it("given an open panel when closeInfoPanel is called with its button then it closes without moving focus", () => {
+		byId("btn-a").click();
+		byId("btn-b").focus();
+		closeInfoPanel(byId("btn-a"));
+		expect(byId("panel-a").classList.contains("visible")).toBe(false);
+		expect(byId("panel-a").getAttribute("aria-hidden")).toBe("true");
+		expect(byId("btn-a").getAttribute("aria-expanded")).toBe("false");
+		expect(document.activeElement).toBe(byId("btn-b"));
+	});
+
+	it("given a button whose panel is missing when closeInfoPanel is called then nothing throws", () => {
+		expect(() => closeInfoPanel(byId("btn-orphan"))).not.toThrow();
 	});
 
 	it("given bindInfoPanels called twice when an info button is clicked then it still toggles once", () => {

@@ -1,0 +1,99 @@
+{
+  "design": "design.figcraft",
+  "design_sha256": "cf626e514cc96f1b4aaca69533d6b8aa21452b53849325f50a8d75af3acf4f80",
+  "figcraft": "figcraft-cli 0.20.0",
+  "scale": 1,
+  "frames_exported": "all",
+  "frames": [
+    {
+      "frame": "Transfers / default",
+      "page": "Page 1",
+      "node": 1256192034734081,
+      "width": 880.0,
+      "height": 859.0,
+      "file": "transfers-default.png",
+      "sha256": "b6cb19f659024cede3df95e2dbc2e0f9b984aa3993cec462da82356038f2b81f"
+    },
+    {
+      "frame": "Transfers / info open",
+      "page": "Page 1",
+      "node": 1256192034734596,
+      "width": 880.0,
+      "height": 859.0,
+      "file": "transfers-info-open.png",
+      "sha256": "5c2eb9c73a0e0ebd296dd390cf4a4450aef3e56281e1145c210ef9a7daba456e"
+    },
+    {
+      "frame": "Transfers / zip preparing",
+      "page": "Page 1",
+      "node": 1256192034734159,
+      "width": 880.0,
+      "height": 897.0,
+      "file": "transfers-zip-preparing.png",
+      "sha256": "ade25383ca7e8d2e75cbd6e74e286d88bc534e989fd660ffdcb5ec53f0ed2c8f"
+    },
+    {
+      "frame": "Transfers / uploads off",
+      "page": "Page 1",
+      "node": 1256192034734245,
+      "width": 880.0,
+      "height": 878.0,
+      "file": "transfers-uploads-off.png",
+      "sha256": "e255ff022b2ee149982f1d7e32f3af822f7801dfb699a7e43de45bbbcce80c1a"
+    },
+    {
+      "frame": "Transfers / item problems",
+      "page": "Page 1",
+      "node": 1256192034734324,
+      "width": 880.0,
+      "height": 859.0,
+      "file": "transfers-item-problems.png",
+      "sha256": "26e5ce3c0eff0de5845740de1e90b548751381976a5357476e56f72d8cc5c084"
+    },
+    {
+      "frame": "Phone / default",
+      "page": "Page 1",
+      "node": 1256192034734404,
+      "width": 390.0,
+      "height": 628.0,
+      "file": "phone-default.png",
+      "sha256": "fe6ecd50eab8cb0e1090e51fe6d32bfd49a4c433c014ec21479e9755e8e36b7d"
+    },
+    {
+      "frame": "Phone / zip preparing",
+      "page": "Page 1",
+      "node": 1256192034734442,
+      "width": 390.0,
+      "height": 659.0,
+      "file": "phone-zip-preparing.png",
+      "sha256": "f2647b9bf6a73c1d4b2ffce2564595c086dbc1c5d0c4851b15b40730fb62a605"
+    },
+    {
+      "frame": "Phone / uploads off",
+      "page": "Page 1",
+      "node": 1256192034734483,
+      "width": 390.0,
+      "height": 601.0,
+      "file": "phone-uploads-off.png",
+      "sha256": "6b59443c87ccc4d5fbc65515f0b85899baef04c68108f582ca24c441aeed72da"
+    },
+    {
+      "frame": "Phone / upload refused",
+      "page": "Page 1",
+      "node": 1256192034734519,
+      "width": 390.0,
+      "height": 599.0,
+      "file": "phone-upload-refused.png",
+      "sha256": "03fd5cb55e7b19f29f1b9a9bc3b1d06c2ab253635d5446b8ccb589fa38d18dd2"
+    },
+    {
+      "frame": "Phone / item unavailable",
+      "page": "Page 1",
+      "node": 1256192034734550,
+      "width": 390.0,
+      "height": 666.0,
+      "file": "phone-item-unavailable.png",
+      "sha256": "567a523d353c3c68bd6b1fa74926c604a2469b4d839400a5acd6bb4dece0c100"
+    }
+  ]
+}

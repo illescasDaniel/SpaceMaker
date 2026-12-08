@@ -39,6 +39,12 @@ class UserPreferencesPort(Protocol):
 		"""Store the save folder; ``None`` (or empty) restores the default."""
 		...
 
+	def get_transfer_upload_policy(self) -> str | None:
+		"""Who may upload to Transfers (key ``transfer_upload_policy``: ``pc_only`` / ``anyone_with_qr``), or ``None`` when never saved."""
+		...
+
+	def set_transfer_upload_policy(self, value: str) -> None: ...
+
 	def get_device_picker_sort(self) -> DeviceBrowseSort | None:
 		"""Last sort used in the phone picker, or ``None`` when never saved or unreadable (caller applies
 		``DEFAULT_BROWSE_SORT``). Stored values are re-validated with ``parse_device_browse_sort``.

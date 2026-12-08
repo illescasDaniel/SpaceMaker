@@ -20,6 +20,19 @@ export function saveRowKind(save: TransferSaveItem | undefined): SaveRowKind {
 	return "download";
 }
 
+/** Pill after "from PC" of a ready file row (frames): "Saved" once it is in the save folder, else "Not downloaded". No pill for messages or while it is being saved or failed. */
+export type SaveBadge = "Saved" | "Not downloaded";
+
+export function saveBadgeFor(itemKind: string | undefined, rowState: string, kind: SaveRowKind): SaveBadge | null {
+	if (itemKind === "text" || rowState !== "ready") {
+		return null;
+	}
+	if (kind === "saved") {
+		return "Saved";
+	}
+	return kind === "download" ? "Not downloaded" : null;
+}
+
 /** Whole percent of the copy done; a queued item shows 0%. */
 export function progressPercent(save: TransferSaveItem): number {
 	if (save.state === "queued" || save.bytes_total <= 0) {

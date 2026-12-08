@@ -560,23 +560,24 @@
 			<span class="breadcrumb-sep" aria-hidden="true">/</span>
 			<span class="breadcrumb-current" aria-current="page">Transfers</span>
 		</nav>
-		<div class="easy-screen">
-			<div class="qr-with-info">
-				<div class="easy-qr-wrap qr-frame">
-					<img id="transfer-qr" alt="QR code for shared transfer session" hidden />
-					<p class="folder-hint" id="transfer-qr-wait">Starting transfer session…</p>
-				</div>
-				<button type="button" class="info-btn" id="btn-transfer-qr-info" title="Show transfer URL" aria-expanded="false" aria-controls="transfer-qr-info-panel">i</button>
+		<h1 class="transfer-title">Transfers</h1>
+		<div class="transfer-header">
+			<div class="transfer-qr">
+				<img id="transfer-qr" alt="QR code for shared transfer session" hidden />
+				<p class="folder-hint" id="transfer-qr-wait">Starting transfer session…</p>
 			</div>
-			<div class="info-panel" id="transfer-qr-info-panel" aria-hidden="true">
-				<p style="margin: 0;">If you cannot scan the QR code, open this URL in your phone&apos;s browser (same Wi‑Fi):</p>
+			<div class="transfer-header-text">
+				<div class="transfer-lead-row">
+					<h2 class="transfer-lead-title">Scan with a phone on the same Wi‑Fi</h2>
+					<button type="button" class="info-btn transfer-info-btn" id="btn-transfer-info" aria-label="About this session" aria-expanded="false" aria-controls="transfer-session-info">i</button>
+					<div class="info-panel transfer-info-panel" id="transfer-session-info" role="note" aria-hidden="true">Everyone in the session can see and download the items. Who can upload is set below. The session ends when you return to Home.</div>
+				</div>
 				<div class="url-field">
 					<input type="text" readonly id="transfer-qr-url" aria-label="Transfers page URL" value="">
-					<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"/></svg><span class="copied-text" aria-hidden="true">Copied</span></button>
-						<span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+					<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><span class="copy-label" aria-hidden="true">Copy</span><span class="copied-text" aria-hidden="true">Copied</span></button>
+					<span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
 				</div>
 			</div>
-			<p class="easy-lead">Scan this QR with any phone on the same Wi‑Fi. Everyone in the session can upload and download until you return to Home.</p>
 		</div>
 		<div class="share-picker transfer-session">
 			<p class="share-server-only panel-hidden" id="transfer-server-only-hint">
@@ -585,9 +586,10 @@
 			<div class="transfer-save-settings" id="transfer-save-settings" hidden></div>
 			<div class="share-picker-actions" id="transfer-picker-actions">
 				<div class="add-menu-wrap">
-					<button type="button" class="btn btn-add-more" id="btn-transfer-add" aria-expanded="false">
+					<button type="button" class="btn btn-add-more" id="btn-transfer-add" aria-expanded="false" aria-haspopup="menu">
 						<span class="add-more-plus" aria-hidden="true">+</span>
 						<span>Add</span>
+						<span class="add-more-caret" aria-hidden="true">▾</span>
 					</button>
 					<ul class="add-menu" hidden>
 						<li><button type="button" id="btn-transfer-add-files">Files<span class="add-menu-sub">Pick one or more files</span></button></li>
@@ -595,13 +597,11 @@
 						<li><button type="button" id="btn-transfer-add-message">Message<span class="add-menu-sub">Write a short text to share</span></button></li>
 					</ul>
 				</div>
-			</div>
-			<div class="transfer-list-head" style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin:0 0 0.5rem;">
-				<p class="label" style="margin: 0;">Session files</p>
 				<button type="button" class="btn btn-secondary" id="btn-transfer-download-all" hidden>Download all</button>
 			</div>
 			<ul class="transfer-item-list" id="transfer-item-list" aria-label="Shared session files"></ul>
-			<p class="status-line" id="transfer-item-status" style="margin-top: 0.75rem;">0 items in session</p>
+			<p class="status-line sr-only" id="transfer-item-status">0 items in session</p>
+			<p class="hint transfer-in-place-note" id="transfer-in-place-note">Files you add from this PC are shared from where they are on this PC: nothing is copied, and ending the session never changes them. Folders are zipped once, when you add them.</p>
 			<p class="tip" id="transfer-save-tip" role="status" hidden>
 				<span class="tip-badge">Tip</span>
 				<span id="transfer-save-tip-text"></span>

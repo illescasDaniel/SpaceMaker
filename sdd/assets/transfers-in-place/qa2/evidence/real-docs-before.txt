@@ -1,0 +1,7 @@
+total 1880
+drwxr-xr-x 1 daniel daniel     140 dic  8 18:38 .
+drwxr-xr-x 1 daniel daniel     120 nov  2 23:06 ..
+-rw------- 1 daniel daniel  101344 nov  4 00:02 IMG_5977.jpeg
+-rw-r--r-- 1 daniel daniel       3 dic  8 15:25 Message 15-25.txt
+-rw------- 1 daniel daniel      22 dic  2 18:33 Message 18-33.txt
+-rw-r--r-- 1 daniel daniel 1811951 oct 29 18:53 SpaceMaker-transfer.zip

@@ -283,7 +283,7 @@ def test_given_write_failure_with_skip_missing_when_write_zip_then_no_partial_fi
 	def boom(*_args, **_kwargs) -> None:
 		raise OSError(28, "No space left on device")
 
-	monkeypatch.setattr(zipfile.ZipFile, "write", boom)
+	monkeypatch.setattr(zipfile.ZipFile, "open", boom)
 	# when
 	# then
 	with pytest.raises(OSError):

@@ -60,6 +60,9 @@ class FakeFileSystem:
 	def exists(self, path: str) -> bool:
 		return path in self.files
 
+	def directory_exists(self, path: str) -> bool:
+		return path in self.dirs
+
 	def move_file(self, source: str, destination: str) -> None:
 		if source not in self.files:
 			raise FileNotFoundError(source)

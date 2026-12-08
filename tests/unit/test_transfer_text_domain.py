@@ -19,7 +19,7 @@ EMOJI = chr(0x1F600)
 
 
 def _item(name: str, digest: str, kind: TransferItemKind) -> TransferSessionItem:
-	return TransferSessionItem("id-" + name, name, "/s/" + name, digest, kind, TransferOrigin.PHONE)
+	return TransferSessionItem("id-" + name, name, "/s/" + name, True, digest, kind, TransferOrigin.PHONE)
 
 
 @pytest.mark.parametrize("text", ["", "   ", "\t\n\r \n"])

@@ -1,0 +1,34 @@
+differs: content Phone / zip preparing (8.2%), expected #EBF0F8, got #EBF2F8
+differs: content Session files card (6.5%), expected #F4F5F8, got #F6F8FA
+differs: content Button / Choose files or folder (41.2%), expected #3873E5, got #6CABE4
+differs: position Upload card (17.0%), expected #C3D4F6, got #C2DCF3, offset {'x': -4.0, 'y': 12.0}
+differs: content Temporary note (68.2%), expected #EAECEE, got #EBECEF
+differs: position Button / Send a message (18.8%), expected #EAF0FC, got #DCEBF8, offset {'x': -8.0, 'y': 11.0}
+differs: color Label (88.8%), expected #CDD1D9, got #F0F6FB
+differs: content Button / Download all (.zip) · waiting for zips (9.1%), expected #E2E6EC, got #F5F9FC
+differs: color Label (89.9%), expected #5789E9, got #2583D7
+differs: position Lead (67.8%), expected #E0E0E2, got #E0E1E3, offset {'x': 0.0, 'y': 2.0}
+differs: color Progress bar (99.4%), expected #316DE4, got #FAFBFC
+differs: color Label (87.0%), expected #D0DEF8, got #F0F6FC
+differs: color Item name (87.0%), expected #C4C6CA, got #FDFDFD
+differs: color Item name (85.9%), expected #CCCED1, got #FFFFFF
+differs: color Item name (88.8%), expected #C9CACE, got #ECEDEF
+differs: color State (84.0%), expected #D3DCF0, got #F4F5F6
+differs: content Brand 2 (60.9%), expected #C9D9F8, got #C2DCF4
+differs: position Brand 1 (65.2%), expected #C8CACD, got #C5C8CD, offset {'x': -2.0, 'y': 0.0}
+differs: content Card label (78.1%), expected #D8DADE, got #FFFFFF
+differs: content Count (67.9%), expected #E5E7E9, got #EDEFF1
+differs: color Item / vacation.zip (98.1%), expected #F1F4F9, got #F8F8F9
+differs: position Item / holiday.jpg (97.2%), expected #F7F7F8, got #F2F4F6, offset {'x': -14.0, 'y': 14.0}
+differs: content Origin (74.8%), expected #E4E6E9, got #BCBFC3
+differs: color Card label (86.0%), expected #D9DBDF, got #F1F2F4
+differs: position Origin (79.6%), expected #E5E6E9, got #D6E8F7, offset {'x': 1.0, 'y': -14.0}
+differs: position Origin (71.9%), expected #E5E6E9, got #C3C6CA, offset {'x': 1.0, 'y': 16.0}
+differs: position Item / report.pdf (49.4%), expected #F8F8F9, got #F1F4F8, offset {'x': -4.0, 'y': -16.0}
+differs: content Download button (12.0%), expected #E5E8ED, got #FAFAFB
+differs: content Download button (10.6%), expected #E5E8ED, got #FBFBFC
+differs: position Download button (disabled) (9.0%), expected #E7EAEF, got #F7F8F9, offset {'x': -16.0, 'y': 16.0}
+differs: color Glyph (89.4%), expected #D1D5DB, got #FCFDFD
+differs: color Glyph (89.4%), expected #D1D5DB, got #FCFCFD
+differs: position Glyph (69.7%), expected #D9DDE3, got #F9FAFB, offset {'x': -16.0, 'y': 16.0}
+Phone / zip preparing vs frameA-phone-zip-preparing-light.png: 15.6% changed, 33 layer(s) differ

@@ -11,95 +11,126 @@
 	<link rel="stylesheet" href="/static/vendor/fontawesome/css/solid.min.css">
 	<style>
 		* { box-sizing: border-box; }
+		:root {
+			--ok-fg: #1b6b3a;
+			--bad-fg: #b42318;
+			--bad-bg: #fdecea;
+			--bad-border: #f3c6c1;
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--bad-fg: #ff8787;
+				--bad-bg: color-mix(in srgb, var(--error) 16%, var(--surface));
+				--bad-border: color-mix(in srgb, var(--error) 40%, var(--surface));
+			}
+		}
 		body {
 			margin: 0;
 			font-family: var(--font);
-			background: var(--bg);
+			background: var(--surface);
 			color: var(--text);
 			line-height: 1.5;
 		}
-		.page { max-width: 28rem; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
-		.logo { font-size: 1.15rem; font-weight: 700; margin: 0 0 0.35rem; }
-		.logo span { color: var(--accent); }
-		.sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.5rem; }
-		.ephemeral { font-size: 0.8rem; color: var(--muted); margin: 0 0 1rem; }
+		.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+		.page { max-width: 28rem; margin: 0 auto; padding: 17px 17px 2rem; }
+		.logo { font-size: 24px; font-weight: 600; line-height: 1.2; margin: 0 0 10px; }
+		.logo span { color: var(--accent-dim); }
+		.sub { font-size: 14px; margin: 0 0 10px; }
+		.ephemeral { font-size: 12px; line-height: 1.25; color: var(--muted); margin: 0 0 12px; }
 		.card {
 			background: var(--surface);
 			border: 1px solid var(--border);
-			border-radius: var(--radius);
-			padding: 1rem;
-			margin-bottom: 0.75rem;
+			border-radius: 12px;
+			padding: 17px;
+			margin-bottom: 12px;
 			animation: panel-fade-in var(--dur-base) var(--ease-standard);
 		}
-		.card-list { padding: 0.25rem 0; }
 		@keyframes panel-fade-in {
 			from { opacity: 0; }
 			to { opacity: 1; }
 		}
 		.section-label {
-			font-size: 0.75rem;
-			font-weight: 700;
+			font-size: 12px;
+			font-weight: 600;
 			text-transform: uppercase;
 			letter-spacing: 0.04em;
+			line-height: 1.25;
 			color: var(--muted);
-			margin: 0 0 0.5rem;
+			margin: 0 0 7px;
 		}
+		.card-list .section-label { margin-bottom: 0; }
 		.btn {
 			font: inherit;
 			display: block;
 			width: 100%;
 			border: none;
 			border-radius: 8px;
-			padding: 0.7rem 1rem;
 			cursor: pointer;
 			font-weight: 600;
-			margin-top: 0.45rem;
 			transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 		}
 		.btn:active { transform: scale(0.97); }
-		.btn-primary { background: var(--accent-dim); color: #fff; }
-		.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
-		.hint { font-size: 0.8rem; color: var(--muted); margin: 0.85rem 0 0; }
-		.sent-count { font-size: 0.9rem; font-weight: 600; margin: 0 0 0.75rem; }
+		/* Choose files or folder: the blue button, with a plus drawn in CSS so it stays out of the accessible name. */
+		.btn-primary { height: 43px; font-size: 16px; background: var(--accent-dim); color: #fff; }
+		.btn-primary::before { content: "+"; margin-right: 0.6em; }
+		.btn-outline { background: var(--surface); color: var(--accent-dim); border: 1px solid var(--accent-dim); }
+		#btn-send-message { height: 35px; margin-top: 8px; font-size: 14px; }
+		.sent-count { font-size: 13px; line-height: 1.25; color: var(--muted); margin: 0 0 12px; }
 		.file-row {
 			display: flex;
-			align-items: center;
+			align-items: flex-start;
 			justify-content: space-between;
-			gap: 0.75rem;
-			padding: 0.65rem 1rem;
+			gap: 12px;
+			padding: 12px 0;
 			border-bottom: 1px solid var(--border);
-			font-size: 0.9rem;
 		}
 		.file-row:last-child { border-bottom: none; }
-		.name-block { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.1rem; }
+		#panel-list .file-row:first-child { padding-top: 9px; }
+		.name-block { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
 		.file-name {
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+			font-size: 16px;
 			font-weight: 600;
+			line-height: 1.2;
 		}
-		.file-from { font-size: 0.75rem; color: var(--muted); }
+		.file-from { font-size: 13px; line-height: 1.25; color: var(--muted); }
+		/* Row Download: a grey 34 px square with a thin border (the frames), not a solid blue button. */
 		.btn-dl {
 			font: inherit;
-			border: none;
-			border-radius: 6px;
-			padding: 0.35rem 0.65rem;
+			border: 1px solid var(--border);
+			border-radius: 8px;
 			cursor: pointer;
 			font-weight: 600;
-			background: var(--accent-dim);
-			color: #fff;
+			background: var(--surface2);
+			color: var(--text);
 			flex-shrink: 0;
 			text-decoration: none;
 			transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 		}
 		.btn-dl:active { transform: scale(0.95); }
 		.text-block { flex-basis: 100%; margin: 0.4rem 0 0; font: inherit; font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-		.btn-mini { font: inherit; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.55rem; cursor: pointer; background: var(--surface2); color: var(--text); flex-shrink: 0; }
-		.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; padding: 0; font-size: 0.95rem; }
+		.btn-mini { font: inherit; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.55rem; cursor: pointer; background: var(--surface2); color: var(--text); flex-shrink: 0; }
+		.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; font-size: 14px; }
 		.file-row.text-row { flex-wrap: wrap; }
 		.text-preview { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 400; }
 		.empty { color: var(--muted); font-size: 0.9rem; padding: 1rem; text-align: center; }
 		.hidden { display: none; }
+		.btn-dl:disabled { opacity: 0.45; cursor: not-allowed; }
+		.file-row.is-broken .file-name { color: var(--muted); }
+		.file-note { font-size: 12px; line-height: 1.25; color: var(--accent-dim); font-weight: 600; }
+		.file-note.bad { color: var(--bad-fg); }
+		.zip-bar { display: block; width: 240px; max-width: 100%; height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; margin-top: 0; }
+		.zip-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent-dim); transition: width 0.2s ease; }
+		/* Download all (.zip): the last thing in the Session files card, outlined; grey while a zip is still preparing. */
+		#btn-download-all { height: 43px; padding: 0; font-size: 14px; line-height: 41px; text-align: center; text-decoration: none; margin: 0; }
+		#btn-download-all[aria-disabled="true"] { background: var(--surface2); color: var(--muted); border-color: var(--border); cursor: not-allowed; }
+		.upload-banner { margin: 0 0 12px; padding: 9px 13px; border-radius: 8px; border: 1px solid var(--bad-border); background: var(--bad-bg); color: var(--bad-fg); font-size: 13px; line-height: 1.25; }
+		.upload-banner[hidden] { display: none; }
+		.card-muted { background: var(--bg); }
+		.card-muted .off-title { font-weight: 600; font-size: 16px; margin: 0 0 8px; line-height: 1.2; }
+		.card-muted .off-text { color: var(--muted); font-size: 13px; line-height: 1.25; margin: 0; }
 		#file-input, #folder-input { display: none; }
 		.pick-menu { list-style: none; margin: 0.4rem 0 0; padding: 0.25rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 		.pick-menu[hidden] { display: none; }
@@ -112,33 +143,37 @@
 	<div class="page">
 		<p class="logo">Space<span>Maker</span></p>
 		<p class="sub">Upload and download in this shared session.</p>
-		<p class="ephemeral">Everything here is temporary — when the PC closes Transfers, these files are deleted.</p>
+		<p class="ephemeral">Files you add from the PC stay on the PC and are available only while Transfers is open. Files from phones are deleted when the PC closes Transfers.</p>
 		<p class="sent-count" id="item-count" hidden></p>
 		<div id="panel-ended" class="card hidden">
 			<p class="empty">This transfer session has ended. Scan the QR code again on your PC.</p>
 		</div>
 		<div id="panel-main">
+			<div class="upload-banner" id="upload-banner" role="alert" hidden></div>
 			<div class="card" id="upload-card">
 				<p class="section-label">Upload</p>
-				<button type="button" class="btn btn-primary" id="btn-pick-files" aria-expanded="false">Choose files or folder</button>
+				<button type="button" class="btn btn-primary" id="btn-pick-files" aria-expanded="false" aria-describedby="device-hint">Choose files or folder</button>
 				<ul class="pick-menu" id="pick-menu" hidden>
 					<li><button type="button" id="btn-pick-files-item">Files</button></li>
 					<li><button type="button" id="btn-pick-folder">Folder</button></li>
-					<li><button type="button" id="btn-pick-message">Message</button></li>
 				</ul>
+				<button type="button" class="btn btn-outline" id="btn-send-message">Send a message</button>
 				<input type="file" id="file-input" multiple />
 				<input type="file" id="folder-input" webkitdirectory directory multiple />
-				<p class="hint" id="device-hint"></p>
+				<p class="sr-only" id="device-hint"></p>
+			</div>
+			<div class="card card-muted hidden" id="uploads-off-card">
+				<p class="section-label">Upload</p>
+				<p class="off-title">Uploads are off</p>
+				<p class="off-text">The PC is sharing files without accepting uploads. You can still download everything below.</p>
 			</div>
 			<div class="card hidden" id="panel-uploading">
 				<p id="upload-status"><strong>Uploading…</strong></p>
 			</div>
 			<div class="card card-list" id="list-card">
-				<p class="section-label" style="padding: 0.75rem 1rem 0;">Session files</p>
-				<div style="padding: 0 1rem;">
-					<a class="btn btn-primary hidden" id="btn-download-all" href="/api/transfer/download-all" download style="text-align: center; text-decoration: none; margin-top: 0; margin-bottom: 0.5rem;">Download all (.zip)</a>
-				</div>
+				<p class="section-label">Session files</p>
 				<div id="panel-list"></div>
+				<a class="btn btn-outline hidden" id="btn-download-all" href="/api/transfer/download-all" download>Download all (.zip)</a>
 			</div>
 		</div>
 	</div>
@@ -159,16 +194,26 @@
 			return "/api/transfer/download-all?t=" + encodeURIComponent(token);
 		}
 
-		function updateDownloadAll(count) {
+		// State logic (row states, poll rate, Download all, the refusal) lives in /static/js/transfer-state.js and is
+		// exposed by transfer-phone.js; the page redraws when that module has loaded.
+		function tp() {
+			return window.transferPhone || null;
+		}
+
+		function updateDownloadAll(files) {
 			var link = document.getElementById("btn-download-all");
 			if (!link) {
 				return;
 			}
-			if (count >= 2) {
+			var view = tp() ? tp().downloadAllView(files) : { visible: files.length >= 2, enabled: true, label: "Download all (.zip)" };
+			link.classList.toggle("hidden", !view.visible);
+			link.textContent = view.label;
+			if (view.enabled) {
 				link.href = downloadAllUrl();
-				link.classList.remove("hidden");
+				link.removeAttribute("aria-disabled");
 			} else {
-				link.classList.add("hidden");
+				link.removeAttribute("href");
+				link.setAttribute("aria-disabled", "true");
 			}
 		}
 
@@ -187,24 +232,61 @@
 			}
 		}
 
-		var lastFiles = null;
+		var lastBody = null;
+		var uploadsAllowed = true;
+		var uploading = false;
+		var pollTimer = null;
 
-		// The module script loads after this one: redraw rows that were drawn without message controls.
+		// The module script loads after this one: redraw what was drawn without message controls and states.
 		window.addEventListener("transferphone-ready", function () {
-			if (lastFiles) {
-				renderFiles(lastFiles);
+			if (lastBody) {
+				renderSession(lastBody);
+				schedulePoll(lastBody.files || []);
 			}
 		});
 
+		function applyUploadsAllowed(allowed) {
+			uploadsAllowed = allowed;
+			document.getElementById("upload-card").classList.toggle("hidden", !allowed || uploading);
+			document.getElementById("uploads-off-card").classList.toggle("hidden", allowed);
+			if (allowed) {
+				// The PC switched uploads back on: the "turned off uploads" notice is out of date.
+				document.getElementById("upload-banner").hidden = true;
+			}
+		}
+
+		function showUploadsRefused() {
+			var banner = document.getElementById("upload-banner");
+			banner.textContent = tp() ? tp().uploadsOffBanner : "The PC turned off uploads. Nothing was added. You can still download.";
+			banner.hidden = false;
+			uploading = false;
+			document.getElementById("panel-uploading").classList.add("hidden");
+			applyUploadsAllowed(false);
+		}
+		window.phoneUploadsRefused = function () {
+			showUploadsRefused();
+			refreshSession();
+		};
+
+		function schedulePoll(files) {
+			clearTimeout(pollTimer);
+			pollTimer = setTimeout(refreshSession, tp() ? tp().pollIntervalMs(files) : 5000);
+		}
+
+		function renderSession(body) {
+			lastBody = body;
+			applyUploadsAllowed(tp() ? tp().uploadsAllowedFrom(body) : body.uploads_allowed !== false);
+			renderFiles(body.files || []);
+		}
+
 		function renderFiles(files) {
-			lastFiles = files;
 			var list = document.getElementById("panel-list");
 			var countEl = document.getElementById("item-count");
 			if (!list) {
 				return;
 			}
 			list.innerHTML = "";
-			updateDownloadAll(files.length);
+			updateDownloadAll(files);
 			if (countEl) {
 				countEl.hidden = false;
 				countEl.textContent =
@@ -216,6 +298,11 @@
 			}
 			files.forEach(function (file) {
 				var row = document.createElement("div");
+				var view;
+				var note;
+				var bar;
+				var fill;
+				var btn;
 				row.className = "file-row";
 				var block = document.createElement("span");
 				block.className = "name-block";
@@ -224,21 +311,54 @@
 				name.textContent = file.name;
 				var from = document.createElement("span");
 				from.className = "file-from";
-				from.textContent =
-					file.kind === "folder_zip" ? "folder · " + originLabel(file) : originLabel(file);
+				from.textContent = originLabel(file);
 				block.appendChild(name);
 				block.appendChild(from);
-				var btn = document.createElement("a");
-				btn.href = downloadUrl(file.id);
+				view = tp() ? tp().rowView(file) : { state: "ready", note: null, percent: null, downloadVisible: true, downloadEnabled: true };
+				if (view.note) {
+					note = document.createElement("span");
+					note.className = "file-note" + (view.state === "preparing" ? "" : " bad");
+					note.textContent = view.note;
+					block.appendChild(note);
+					if (view.state !== "preparing") {
+						row.classList.add("is-broken");
+					}
+				}
+				if (view.state === "preparing") {
+					bar = document.createElement("span");
+					bar.className = "zip-bar";
+					bar.setAttribute("role", "progressbar");
+					bar.setAttribute("aria-label", "Preparing " + file.name);
+					bar.setAttribute("aria-valuemin", "0");
+					bar.setAttribute("aria-valuemax", "100");
+					bar.setAttribute("aria-valuenow", String(view.percent || 0));
+					fill = document.createElement("span");
+					fill.style.width = (view.percent || 0) + "%";
+					bar.appendChild(fill);
+					block.appendChild(bar);
+				}
 				// Icon-only, same as the desktop list (web/src/icon-button.ts); this inline script cannot import it.
-				btn.className = "btn-dl icon-btn";
-				btn.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i>';
-				btn.setAttribute("aria-label", "Download");
-				btn.title = "Download";
-				btn.setAttribute("download", file.download_name || file.name || "");
+				btn = null;
+				if (view.downloadVisible && view.downloadEnabled) {
+					btn = document.createElement("a");
+					btn.href = downloadUrl(file.id);
+					btn.setAttribute("download", file.download_name || file.name || "");
+				} else if (view.downloadVisible) {
+					btn = document.createElement("button");
+					btn.type = "button";
+					btn.disabled = true;
+				}
+				if (btn) {
+					btn.className = "btn-dl icon-btn";
+					btn.innerHTML = '<i class="fa-solid fa-arrow-down" aria-hidden="true"></i>';
+					btn.setAttribute("aria-label", "Download");
+					btn.title = "Download";
+				}
 				row.appendChild(block);
-				row.appendChild(btn);
-				if (file.kind === "text") {
+				if (btn) {
+					row.appendChild(btn);
+				}
+				if (file.kind === "text" && btn) {
 					renderTextRow(row, block, name, file, btn);
 				}
 				list.appendChild(row);
@@ -246,7 +366,7 @@
 		}
 
 		function showEnded() {
-			updateDownloadAll(0);
+			updateDownloadAll([]);
 			document.getElementById("panel-ended").classList.remove("hidden");
 			document.getElementById("panel-main").classList.add("hidden");
 		}
@@ -261,12 +381,18 @@
 				.then(function (body) {
 					if (!body.active) {
 						showEnded();
+						schedulePoll([]);
 						return body;
 					}
 					document.getElementById("panel-ended").classList.add("hidden");
 					document.getElementById("panel-main").classList.remove("hidden");
-					renderFiles(body.files || []);
+					renderSession(body);
+					schedulePoll(body.files || []);
 					return body;
+				})
+				.catch(function () {
+					schedulePoll([]);
+					return null;
 				});
 		}
 
@@ -304,6 +430,8 @@
 		}
 
 		function postUpload(form, count) {
+			uploading = true;
+			document.getElementById("upload-banner").hidden = true;
 			document.getElementById("upload-card").classList.add("hidden");
 			document.getElementById("panel-uploading").classList.remove("hidden");
 			document.getElementById("upload-status").textContent = "Uploading " + count + " file(s)…";
@@ -314,19 +442,29 @@
 				.then(function (r) {
 					if (!r.ok) {
 						return r.text().then(function (t) {
-							throw new Error(t || "Upload failed");
+							var detail = null;
+							try { detail = JSON.parse(t).detail; } catch (_e) { detail = null; }
+							var err = new Error(t || "Upload failed");
+							err.uploadsDisabled = !!tp() && tp().isUploadsDisabled(r.status, detail);
+							throw err;
 						});
 					}
 					return r.json();
 				})
 				.then(function () {
+					uploading = false;
 					document.getElementById("panel-uploading").classList.add("hidden");
-					document.getElementById("upload-card").classList.remove("hidden");
+					applyUploadsAllowed(uploadsAllowed);
 					return refreshSession();
 				})
 				.catch(function (err) {
+					if (err.uploadsDisabled) {
+						showUploadsRefused();
+						return refreshSession();
+					}
+					uploading = false;
 					document.getElementById("upload-status").textContent = err.message || "Upload failed";
-					document.getElementById("upload-card").classList.remove("hidden");
+					applyUploadsAllowed(uploadsAllowed);
 					return refreshSession();
 				});
 		}
@@ -341,7 +479,6 @@
 		});
 
 		refreshSession();
-		setInterval(refreshSession, 5000);
 	})();
 	</script>
 	<script type="module">
@@ -383,30 +520,30 @@
 			}
 		}
 
-		initPickChooser(
-			document,
-			navigator.userAgent,
-			{
-				ios: "Tap Choose, then pick from Photos or Files, or write a message. Folders upload as a zip when supported.",
-				android: "On Android: folders upload as a zip. Or choose files one batch at a time.",
-				other: "Pick files or a folder from this device. Folders upload as a zip.",
-			},
-			{
-				onMessage: function () {
-					openMessageDialog({
-						send: sendMessage,
-						onClosed: showEndedPanel,
-						onDuplicate: function (message) {
-							var count = document.getElementById("item-count");
-							if (count) {
-								count.hidden = false;
-								count.textContent = message;
-							}
-						},
-					});
+		initPickChooser(document, navigator.userAgent, {
+			ios: "Tap Choose, then pick from Photos or Files. Folders upload as a zip when supported.",
+			android: "On Android: folders upload as a zip. Or choose files one batch at a time.",
+			other: "Pick files or a folder from this device. Folders upload as a zip.",
+		});
+
+		document.getElementById("btn-send-message").addEventListener("click", function () {
+			openMessageDialog({
+				send: sendMessage,
+				onClosed: showEndedPanel,
+				onUploadsDisabled: function () {
+					if (window.phoneUploadsRefused) {
+						window.phoneUploadsRefused();
+					}
 				},
-			},
-		);
+				onDuplicate: function (message) {
+					var count = document.getElementById("item-count");
+					if (count) {
+						count.hidden = false;
+						count.textContent = message;
+					}
+				},
+			});
+		});
 	</script>
 </body>
 </html>

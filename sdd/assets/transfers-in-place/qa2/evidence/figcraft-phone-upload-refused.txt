@@ -1,0 +1,27 @@
+differs: content Phone / upload refused (7.0%), expected #F5F4F6, got #F6F4F5
+differs: content Session files card (7.0%), expected #F6F8FA, got #F8F8F9
+differs: position Uploads off card (10.5%), expected #EDEFF2, got #EEF0F2, offset {'x': 2.0, 'y': 15.0}
+differs: content Banner / uploads turned off (17.7%), expected #F7DDDB, got #F8E2E0
+differs: content Temporary note (68.2%), expected #EAECEE, got #EBECEF
+differs: content Body (67.2%), expected #E1E3E8, got #E8EAEE
+differs: color Banner text (83.8%), expected #F5D6D3, got #F7DCD9
+differs: content Button / Download all (.zip) (10.3%), expected #EDF2FC, got #F8F9FA
+differs: position Lead (67.8%), expected #E0E0E2, got #E0E1E3, offset {'x': 0.0, 'y': 2.0}
+differs: color Title (86.6%), expected #C4C6CC, got #F2F3F6
+differs: color Label (86.8%), expected #D0DEF8, got #FDFDFD
+differs: color Item name (86.7%), expected #C4C6CA, got #FDFDFD
+differs: color Item name (90.1%), expected #C9CACE, got #F6F7F8
+differs: content Brand 2 (60.9%), expected #C9D9F8, got #C2DCF4
+differs: position Brand 1 (65.2%), expected #C8CACD, got #C5C8CD, offset {'x': -2.0, 'y': 0.0}
+differs: content Card label (78.1%), expected #D8DADE, got #FFFFFF
+differs: content Count (70.6%), expected #E5E7E9, got #EDEFF1
+differs: position Item / report.pdf (90.7%), expected #F8F8F9, got #F5F6F7, offset {'x': -8.0, 'y': 16.0}
+differs: content Item / holiday.jpg (90.1%), expected #F7F7F8, got #F7F7F8
+differs: content Origin (73.6%), expected #E4E6E9, got #BFC2C6
+differs: color Card label (86.0%), expected #D3D6DC, got #F7F8FA
+differs: content Origin (71.5%), expected #E5E6E9, got #BBBEC2
+differs: content Download button (8.6%), expected #E5E8ED, got #F9FAFB
+differs: content Download button (8.4%), expected #E5E8ED, got #F9FAFB
+differs: color Glyph (89.4%), expected #D1D5DB, got #FBFCFD
+differs: color Glyph (89.4%), expected #D1D5DB, got #FBFCFC
+Phone / upload refused vs frameB-phone-upload-refused-light.png: 14.2% changed, 26 layer(s) differ

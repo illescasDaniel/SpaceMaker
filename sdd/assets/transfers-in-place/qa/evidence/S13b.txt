@@ -1,0 +1,17 @@
+# S13b only-broken items: Download all
+{"active":true,"uploads_allowed":true,"files":[{"id":"t52eb2b9e71bb","name":"gone2.pdf","kind":"file","origin":"pc","origin_label":"PC","download_name":"gone2.pdf","state":"unavailable","failure":"source_missing"}]}
+HTTP/1.1 404 Not Found
+date: Tue, 08 Dec 2026 16:53:48 GMT
+server: uvicorn
+content-length: 32
+content-type: application/json
+
+{"detail":"nothing to download"}
+-- PC (loopback) download-all
+HTTP/1.1 404 Not Found
+date: Tue, 08 Dec 2026 16:53:48 GMT
+server: uvicorn
+content-length: 32
+content-type: application/json
+
+{"detail":"nothing to download"}

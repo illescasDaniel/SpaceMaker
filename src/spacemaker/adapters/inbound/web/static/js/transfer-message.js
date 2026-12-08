@@ -42,6 +42,9 @@ export function sendErrorFor(status, detail) {
 	if (status === 403 && detail === "transfer session ended") {
 		return new MessageSendError("ended");
 	}
+	if (status === 403 && detail === "uploads_disabled") {
+		return new MessageSendError("uploads_disabled");
+	}
 	if (status === 400 && detail === "text required") {
 		return new MessageSendError("empty");
 	}
@@ -143,6 +146,11 @@ export function openMessageDialog(options) {
 			const kind = err instanceof MessageSendError ? err.kind : "network";
 			if (kind === "ended") {
 				close(MSG_ENDED);
+				return;
+			}
+			if (kind === "uploads_disabled") {
+				close();
+				options.onUploadsDisabled?.();
 				return;
 			}
 			note.textContent = kind === "empty" ? MSG_EMPTY : kind === "invalid" ? MSG_INVALID : MSG_NETWORK;

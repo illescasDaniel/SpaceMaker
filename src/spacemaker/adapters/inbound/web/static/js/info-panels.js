@@ -4,6 +4,13 @@ function setOpen(btn, panel, open) {
 	panel.setAttribute("aria-hidden", open ? "false" : "true");
 	btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
+/** Closes the panel that `btn` controls (no-op when it has none or is already closed). */
+export function closeInfoPanel(btn) {
+	const panel = document.getElementById(btn.getAttribute("aria-controls") ?? "");
+	if (panel) {
+		setOpen(btn, panel, false);
+	}
+}
 function closeOpenPanels(root) {
 	let first = null;
 	root.querySelectorAll('.info-btn[aria-expanded="true"][aria-controls]').forEach((btn) => {

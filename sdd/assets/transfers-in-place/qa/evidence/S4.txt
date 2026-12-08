@@ -1,0 +1,22 @@
+# S4: phone download of preparing zip
+17:49:42.210874977
+[{'id': 'tc2ec1753096f', 'name': 'many.zip', 'kind': 'folder_zip', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'many.zip', 'state': 'ready'}, {'id': 't65127e3c2664', 'name': 'many2.zip', 'kind': 'folder_zip', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'many2.zip', 'state': 'preparing', 'progress': {'done': 16433, 'total': 200000}}, {'id': 'tb29a27e974a4', 'name': 'many3.zip', 'kind': 'folder_zip', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'many3.zip', 'state': 'preparing', 'progress': {'done': 0, 'total': 200000}}]
+http=200 ttfb=14.971645s total=15.114766s size=28000098
+17:49:57.345338042
+HTTP/1.1 200 OK
+date: Tue, 08 Dec 2026 16:49:42 GMT
+server: uvicorn
+content-disposition: attachment; filename="many2.zip"
+content-type: application/zip
+accept-ranges: bytes
+content-length: 28000098
+last-modified: Tue, 08 Dec 2026 16:49:57 GMT
+200000 entries None
+25.05 (('many2.zip', 'preparing', 140000), ('many3.zip', 'preparing', 0), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))
+25.57 (('many2.zip', 'preparing', 160000), ('many3.zip', 'preparing', 0), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))
+25.77 (('many2.zip', 'preparing', 180000), ('many3.zip', 'preparing', 0), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))
+26.03 (('many2.zip', 'preparing', 200000), ('many3.zip', 'preparing', 0), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))
+26.24 (('many2.zip', 'ready', None), ('many3.zip', 'preparing', 0), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))
+27.26 (('many2.zip', 'ready', None), ('many3.zip', 'preparing', 20000), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))
+27.46 (('many2.zip', 'ready', None), ('many3.zip', 'preparing', 40000), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))
+27.67 (('many2.zip', 'ready', None), ('many3.zip', 'preparing', 60000), ('many4.zip', 'preparing', 0), ('many5.zip', 'preparing', 0), ('many6.zip', 'preparing', 0))

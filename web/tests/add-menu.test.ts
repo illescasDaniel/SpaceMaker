@@ -66,6 +66,29 @@ describe("add menu", () => {
 		expect(menu.hidden).toBe(true);
 	});
 
+	it("given an open menu when Escape is pressed then focus returns to the Add button", () => {
+		// given
+		const { button, item } = setup();
+		button.click();
+		item.focus();
+		// when
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+		// then
+		expect(document.activeElement).toBe(button);
+	});
+
+	it("given a closed menu when Escape is pressed then focus is left where it is", () => {
+		// given
+		setup();
+		const other = document.createElement("button");
+		document.body.appendChild(other);
+		other.focus();
+		// when
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+		// then
+		expect(document.activeElement).toBe(other);
+	});
+
 	it("given an open menu when clicking elsewhere then it closes", () => {
 		// given
 		const { button, menu } = setup();

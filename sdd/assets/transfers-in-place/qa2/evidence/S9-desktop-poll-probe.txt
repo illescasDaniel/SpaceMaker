@@ -1,0 +1,18 @@
+3s moved-visible=false
+6s moved-visible=false
+9s moved-visible=false
+12s moved-visible=false
+15s moved-visible=false
+18s moved-visible=false
+21s moved-visible=false
+24s moved-visible=false
+27s moved-visible=false
+30s moved-visible=false
+33s moved-visible=false
+36s moved-visible=false
+39s moved-visible=false
+42s moved-visible=false
+0.0 GET /api/transfer/qr.svg?t=T&_=1796752273170
+after clicking download: false
+[desk] HTTP 404 POST http://127.0.0.1:55477/api/transfer/save
+[desk] error: Failed to load resource: the server responded with a status of 404 (Not Found)

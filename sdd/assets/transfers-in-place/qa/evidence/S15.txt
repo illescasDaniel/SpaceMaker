@@ -1,0 +1,12 @@
+# S15
+-- after leave Home / re-enter Transfers (UI): desktop shows Only this PC selected, caption "Phones can download but not upload.", 0 items (also S12: new session empty). shots/desktop-uploads-off.jpg
+{"active":true,"uploads_allowed":false,"files":[]}
+policy pc_only
+{
+	"transfer_save_folder": "/tmp/sdd-tip-qa/save",
+	"transfer_upload_policy": "pc_only"
+}
+-- restart app (same data dir)
+810839 /bin/bash -c source /home/daniel/.claude/shell-snapsh
+810841 /bin/bash -c source /home/daniel/.claude/shell-snapsh
+after restart: policy pc_only session False save /tmp/sdd-tip-qa/save

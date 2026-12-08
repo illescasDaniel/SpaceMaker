@@ -53,6 +53,15 @@ class TransferSaveBody(BaseModel):
 	file_id: str
 
 
+class TransferItemBody(BaseModel):
+	file_id: str
+
+
+class TransferUploadPolicyBody(BaseModel):
+	# Any JSON value: the route answers 400 ``invalid policy`` for anything but the two known strings.
+	policy: object = None
+
+
 class TransferTextBody(BaseModel):
 	text: str
 

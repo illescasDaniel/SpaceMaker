@@ -1,0 +1,38 @@
+# S5/policy contracts
+items before: 13
+-- invalid policy (loopback)
+{"detail":"invalid policy"} http=400
+-- policy from LAN address (should be refused: desktop-only)
+{"detail":"desktop-only"} http=403
+-- still anyone?
+{"active":true,"uploads_allowed":true,"files":[{"id":"t095db
+-- set pc_only (loopback)
+['"transfer_upload_policy":"pc_only"'] "} http=200
+
+-- phone poll
+{"active":true,"uploads_allowed":false,"files":[{"id":"t095db5ad9109","name":"re
+-- upload file
+HTTP/1.1 403 Forbidden
+date: Tue, 08 Dec 2026 16:46:54 GMT
+server: uvicorn
+content-length: 29
+content-type: application/json
+
+{"detail":"uploads_disabled"}-- upload message
+HTTP/1.1 403 Forbidden
+date: Tue, 08 Dec 2026 16:46:54 GMT
+server: uvicorn
+content-length: 29
+content-type: application/json
+
+{"detail":"uploads_disabled"}-- upload large body w/o reading? 100MB file
+{"detail":"uploads_disabled"} http=403 time=0.001029 sent=0
+-- invalid token
+{"detail":"transfer session ended"} http=403
+items after: 13
+save folder unchanged
+-- PC can still add file/folder/message
+add http=200
+{"status":"added","id":"te78271e9a444","name":"Message 17-46 (3).txt"} add-text http=200
+-- phone download works
+dl http=200

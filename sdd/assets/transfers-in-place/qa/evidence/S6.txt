@@ -1,0 +1,29 @@
+# S6 (policy anyone_with_qr, default)
+policy anyone_with_qr uploads_allowed True
+-- file
+{"uploaded":1,"files":[{"id":"tbca0a06cb1e9","name":"phone-file.txt"}]} http=200
+-- message
+{"status":"added","id":"t43d17782e848","name":"Message 17-46 (2).txt"} http=200
+-- folder (as_folder)
+{"uploaded":1,"files":[{"id":"tf13ca5b15a01","name":"trip-photos.zip"}]} http=200 time=0.026575
+-- phone session
+{'id': 't095db5ad9109', 'name': 'report.pdf', 'kind': 'file', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'report.pdf', 'state': 'ready'}
+{'id': 't98f78be31119', 'name': 'report (2).pdf', 'kind': 'file', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'report (2).pdf', 'state': 'ready'}
+{'id': 'tcb126bc51df2', 'name': 'report (3).pdf', 'kind': 'file', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'report (3).pdf', 'state': 'ready'}
+{'id': 't1f4bf6192122', 'name': 'report (4).pdf', 'kind': 'file', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'report (4).pdf', 'state': 'ready'}
+{'id': 'tba84f95875a5', 'name': 'vacation.zip', 'kind': 'folder_zip', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'vacation.zip', 'state': 'ready'}
+{'id': 'tb3241dda6217', 'name': 'vacation (2).zip', 'kind': 'folder_zip', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'vacation (2).zip', 'state': 'ready'}
+{'id': 't830e5669d1b2', 'name': 'vac.zip', 'kind': 'folder_zip', 'origin': 'pc', 'origin_label': 'PC', 'download_name': 'vac.zip', 'state': 'ready'}
+{'id': 't1272347fb10e', 'name': 'up1.txt', 'kind': 'file', 'origin': 'phone', 'origin_label': 'Phone', 'download_name': 'up1.txt', 'state': 'ready'}
+{'id': 't8e14340092ab', 'name': 'Message 17-46.txt', 'kind': 'text', 'origin': 'phone', 'origin_label': 'Phone', 'download_name': 'Message 17-46.txt', 'state': 'ready', 'preview': 'hello', 'truncated': False}
+{'id': 'tbca0a06cb1e9', 'name': 'phone-file.txt', 'kind': 'file', 'origin': 'phone', 'origin_label': 'Phone', 'download_name': 'phone-file.txt', 'state': 'ready'}
+{'id': 't43d17782e848', 'name': 'Message 17-46 (2).txt', 'kind': 'text', 'origin': 'phone', 'origin_label': 'Phone', 'download_name': 'Message 17-46 (2).txt', 'state': 'ready', 'preview': 'hello from phone', 'truncated': False}
+{'id': 'tf13ca5b15a01', 'name': 'trip-photos.zip', 'kind': 'folder_zip', 'origin': 'phone', 'origin_label': 'Phone', 'download_name': 'trip-photos.zip', 'state': 'ready'}
+total 1604
+drwxr-xr-x  2 daniel daniel     140 dic  8 17:46 .
+drwxr-xr-x 16 daniel daniel     480 dic  8 17:46 ..
+-rw-r--r--  1 daniel daniel      16 dic  8 17:46 Message 17-46 (2).txt
+-rw-r--r--  1 daniel daniel       5 dic  8 17:46 Message 17-46.txt
+-rw-r--r--  1 daniel daniel       3 dic  8 17:46 phone-file.txt
+-rw-r--r--  1 daniel daniel 1624964 dic  8 17:46 trip-photos.zip
+-rw-r--r--  1 daniel daniel       3 dic  8 17:46 up1.txt

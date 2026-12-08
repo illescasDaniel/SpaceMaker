@@ -1,0 +1,38 @@
+== S14
+save folder after adding PC item (no auto-download): (empty)
+press 1 status 200 {"saved_path":"/tmp/sdd-tip-qa2/save/report.pdf","saved_name":"report.pdf","saved_path_display":"/tmp/sdd-tip-qa2/save/r | save dir: report.pdf | save2: (empty)
+press 2 (same item again) status 200 {"saved_path":"/tmp/sdd-tip-qa2/save/report.pdf","saved_name":"report.pdf","saved_path_display":"/tmp/sdd-tip-qa2/save/r | save dir: report.pdf | save2: (empty)
+press 3 (again) status 200 {"saved_path":"/tmp/sdd-tip-qa2/save/report.pdf","saved_name":"report.pdf","saved_path_display":"/tmp/sdd-tip-qa2/save/r | save dir: report.pdf | save2: (empty)
+saved file equals original: true
+desk row text:  | ▾ | report.pdf | from PC | Saved | Shared from ~/Documents/Reports/report.pdf | 1 item in session | Files you add from this PC are shared from where they are
+deleted saved file
+press 4 after deleting saved file status 200 {"saved_path":"/tmp/sdd-tip-qa2/save/report.pdf","saved_name":"report.pdf","saved_path_display":"/tmp/sdd-tip-qa2/save/r | save dir: report.pdf | save2: (empty)
+changed save folder 200
+press 5 after changing folder status 200 {"saved_path":"/tmp/sdd-tip-qa2/save2/report.pdf","saved_name":"report.pdf","saved_path_display":"/tmp/sdd-tip-qa2/save2 | save dir: report.pdf | save2: report.pdf
+press 6 again in new folder status 200 {"saved_path":"/tmp/sdd-tip-qa2/save2/report.pdf","saved_name":"report.pdf","saved_path_display":"/tmp/sdd-tip-qa2/save2 | save dir: report.pdf | save2: report.pdf
+folder back 200
+press 7 folder back to original (file exists there) status 200 {"saved_path":"/tmp/sdd-tip-qa2/save/report (2).pdf","saved_name":"report (2).pdf","saved_path_display":"/tmp/sdd-tip-qa | save dir: report (2).pdf, report.pdf | save2: report.pdf
+mtime unchanged / original intact: 6ac9df3cdf494c07 
+folder row: Folder ~/Pictures/vacation, 118 files, zipped when added (238 MB)
+vacation save 200 | save dir: report (2).pdf, report.pdf, vacation.zip
+vacation save again | save dir: report (2).pdf, report.pdf, vacation.zip
+== S16
+upload action returned ms 47
+58 ms row none | save dir: report (2).pdf, report.pdf, vacation.zip
+219 ms row ready"" | save dir: report (2).pdf, report.pdf, trip-photos.zip, vacation.zip
+final save dir: report (2).pdf, report.pdf, trip-photos.zip, vacation.zip
+40 entries; compress types [0] bad: None
+['p0.jpg', 'p1.jpg', 'p10.jpg', 'p11.jpg', 'p12.jpg', 'p13.jpg', 'p14.jpg', 'p15.jpg', 'p16.jpg', 'p17.jpg']
+== S5/S6
+direct upload 120MB while pc_only: 403 {"detail":"uploads_disabled"} ms 67
+direct text while pc_only: 403 {"detail":"transfer session ended"}
+items before/after: 3 3 | save dir: report (2).pdf, report.pdf, trip-photos.zip, vacation.zip
+PC add-text while pc_only: 200
+PC add file while pc_only: 200
+phone download while pc_only: 200
+invalid policy: 400
+policy from LAN address: 403 {"detail":"desktop-only"}
+S6 text from phone: 403 {"detail":"transfer session ended"}
+S6 file from phone: 200
+items: ["report.pdf","vacation.zip","trip-photos.zip","Message 18-56.txt","note.txt","x.txt"]
+console: 

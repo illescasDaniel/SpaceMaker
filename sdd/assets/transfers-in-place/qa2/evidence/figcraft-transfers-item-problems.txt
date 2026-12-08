@@ -1,0 +1,60 @@
+differs: content Transfers / item problems (5.5%), expected #F7F8F9, got #F5F6F8
+differs: content Item list (7.7%), expected #FAF9FA, got #F4F6F9
+differs: content Settings (12.4%), expected #EEF0F5, got #F0F1F3
+differs: content Footnote (72.1%), expected #EFF0F1, got #FAF9F9
+differs: content Lead (73.0%), expected #F0F0F2, got #FEFEFE
+differs: color Add button (99.8%), expected #3B75E5, got #DFE1E5
+differs: content QR code (17.7%), expected #EEEEF0, got #ECEDEF
+differs: color Open saved file button (eye) (95.7%), expected #D4EBDB, got #FDFDFE
+differs: content Hint (73.8%), expected #E4E6EA, got #FCFCFD
+differs: content Segmented control (21.2%), expected #E2E9F5, got #EFF2F6
+differs: color Lead title (86.8%), expected #CFD0D3, got #FFFFFF
+differs: content Caption (68.2%), expected #E4E6E8, got #F9F9FB
+differs: content Caption (72.7%), expected #E4E6E9, got #F3F4F6
+differs: content Folder field (8.2%), expected #F4F5F6, got #FDFDFE
+differs: content Hint (74.2%), expected #E0E2E7, got #F7F8FA
+differs: color Title (92.0%), expected #CCCED1, got #F6F7F9
+differs: color Badge / Saved (91.3%), expected #CFE6D6, got #FDFDFE
+differs: content Label (74.5%), expected #D3E0F9, got #F7F8FA
+differs: color Item / photos-2024.zip (98.9%), expected #F8F7F8, got #F4F6F9
+differs: content Segment / This PC and anyone with the QR (11.6%), expected #DFE8FA, got #F7F8FA
+differs: color Divider 2 (93.5%), expected #DDE1E8, got #E5E7EB
+differs: color Path (82.8%), expected #D7D9DB, got #FFFFFF
+differs: position Item / holiday.jpg (86.3%), expected #FAFBFB, got #F8F8F9, offset {'x': -1.0, 'y': -8.0}
+differs: color Divider 1 (89.2%), expected #DDE1E8, got #E3E4E7
+differs: color Item / report.pdf (85.5%), expected #FAF9F9, got #EFF3F7
+differs: content Item name (77.6%), expected #D9DBDF, got #C4DDF4
+differs: color Switch on (99.7%), expected #7AA1ED, got #EDEFF2
+differs: content URL (64.3%), expected #DDE0E5, got #FFFFFF
+differs: color Badge text (92.7%), expected #EDC1BD, got #FFFFFF
+differs: color Badge text (92.2%), expected #EDC1BD, got #F3F5F8
+differs: color Label (89.5%), expected #CDD0D5, got #F7F8FA
+differs: color Item name (86.2%), expected #C4C6CA, got #ECEDF0
+differs: content Label (76.5%), expected #CFD1D6, got #B1B2B2
+differs: color Label (90.3%), expected #C3C7CD, got #FFFFFF
+differs: content Item name (76.3%), expected #D8DADE, got #DFE0E4
+differs: color Label (91.7%), expected #BDC1C8, got #FFFFFF
+differs: color Breadcrumb (82.5%), expected #E5E6E9, got #A6BDD2
+differs: color Label (90.2%), expected #D9DBE0, got #F4F4F5
+differs: content Remove button (13.1%), expected #DEE1E7, got #F2F4F6
+differs: content Label (73.4%), expected #CDD1D9, got #F7F8FA
+differs: content Button / Choose folder… (7.9%), expected #DDE0E6, got #FFFFFF
+differs: color Label (89.7%), expected #BFC3CA, got #FEFEFE
+differs: content Button / Open folder (8.3%), expected #DCE0E5, got #FFFFFF
+differs: color Label (90.2%), expected #BDC1C8, got #FCFDFD
+differs: color Label (90.2%), expected #BDC1C8, got #F2F4F6
+differs: content Origin (68.8%), expected #E4E6E9, got #FFFFFF
+differs: color Glyph (97.2%), expected #B3D4BF, got #FEFEFE
+differs: content Try again button (6.8%), expected #DEE1E7, got #FBFCFD
+differs: color Badge text (95.4%), expected #B4D4BF, got #FFFFFF
+differs: content Button / Copy (8.9%), expected #E1E4E9, got #FFFFFF
+differs: color Label (90.4%), expected #BEC1C8, got #FFFFFF
+differs: content Origin (70.9%), expected #E5E6E9, got #FFFFFF
+differs: content Origin (69.6%), expected #E5E6E9, got #F7F8FA
+differs: content Label (68.7%), expected #4D81E8, got #C3C6CB
+differs: color QR label (81.0%), expected #CED1D6, got #E6E7E8
+differs: content Remove button (5.5%), expected #DEE1E7, got #F9FAFB
+differs: content Badge / Could not prepare zip (5.4%), expected #F4D3D0, got #FDFDFE
+differs: content Badge / File moved or deleted (3.1%), expected #F4D3D0, got #F3F5F7
+differs: content Knob (24.6%), expected #DAE5FA, got #EFF0F3
+Transfers / item problems vs frameC-transfers-item-problems-light.png: 12.3% changed, 59 layer(s) differ

@@ -1,0 +1,32 @@
+# S9 (F1)
+fid=t2d901ed4c0f2
+-- before move: Remove on available item
+{"detail":"only a broken row can be removed"} http=409
+-- moved away; phone view
+  {'id': 't2d901ed4c0f2', 'name': 'gone.pdf', 'state': 'unavailable', 'failure': 'source_missing'}
+-- loopback view
+  {'id': 't2d901ed4c0f2', 'name': 'gone.pdf', 'state': 'unavailable', 'failure': 'source_missing', 'source_display': '/tmp/sdd-tip-qa/src/s9/gone.pdf'}
+-- download
+HTTP/1.1 410 Gone
+date: Tue, 08 Dec 2026 16:48:06 GMT
+server: uvicorn
+content-length: 24
+content-type: application/json
+
+{"detail":"unavailable"}-- Retry on non-failed (unavailable) item
+{"detail":"only a failed zip can be tried again"} http=409
+-- save of unavailable
+{"detail":"transfer item not found"} http=404
+-- Remove unknown id
+{"detail":"transfer item not found"} http=404
+-- Remove from LAN (should be desktop-only)
+{"detail":"desktop-only"} http=403
+-- put back
+  {'id': 't2d901ed4c0f2', 'name': 'gone.pdf', 'state': 'ready'}
+217b70500064fa78b2f2aa92545d4e8fec01f11e1de60fce1527c2c938fded5f  -
+217b70500064fa78b2f2aa92545d4e8fec01f11e1de60fce1527c2c938fded5f  src/s9/gone.pdf
+-- move away again, then Remove
+rsion":"1.4.0","app_author":"Daniel Illescas Romero","app_contact":"contact@daniel-ir.eu"} http=200
+gone.pdf
+src/s9/gone.pdf: OK
+Screenshots: shots/desktop-item-problems.jpg shots/phone-item-unavailable.jpg (match frames' copy and badges; paths shown absolute because sandbox is outside ~). Desktop text: 'Could not prepare zip' / 'Not enough free disk space for the zip (needs about 100.1 GB)' / Try again + Remove; 'File moved or deleted' / 'Was /tmp/.../gone.pdf. Phones cannot download it.' / Remove. Phone: 'Could not be prepared', 'No longer available on the PC'.

@@ -5,6 +5,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from spacemaker.domain.gallery_batch import ArchiveEntry
 from spacemaker.domain.gallery_index import FileStat
 from spacemaker.domain.library import (
 	LEGACY_CONVERTED_FOLDER_NAME,
@@ -12,6 +13,7 @@ from spacemaker.domain.library import (
 	LibraryFolder,
 )
 from spacemaker.domain.library_paths import SKIPPED_LIBRARY_DIR_NAMES, skip_library_relative_path
+from spacemaker.domain.transfer_zip import FolderFileListing
 
 
 class LocalFileSystem:
@@ -51,6 +53,9 @@ class LocalFileSystem:
 
 	def exists(self, path: str) -> bool:
 		return Path(path).is_file()
+
+	def directory_exists(self, path: str) -> bool:
+		return Path(path).is_dir()
 
 	def move_file(self, source: str, destination: str) -> None:
 		self.ensure_parent_directory(destination)
@@ -135,3 +140,31 @@ class LocalFileSystem:
 		if not relative:
 			return str(base)
 		return str(base / relative)
+
+	def list_folder_regular_files(self, folder: str) -> FolderFileListing:
+		entries: list[ArchiveEntry] = []
+		total_bytes = 0
+		# Depth-first, a folder's files before its subfolders; ``prefix`` is the entry-name path of ``directory``.
+		pending: list[tuple[str, str]] = [(folder, "")]
+		while pending:
+			directory, prefix = pending.pop()
+			try:
+				with os.scandir(directory) as scanner:
+					children = sorted(scanner, key=lambda child: child.name)
+			except OSError:
+				continue
+			subfolders: list[tuple[str, str]] = []
+			for child in children:
+				try:
+					# ``DirEntry`` knows its type from the directory read: only a regular file costs one stat.
+					if child.is_symlink():
+						continue
+					if child.is_dir(follow_symlinks=False):
+						subfolders.append((child.path, f"{prefix}{child.name}/"))
+					elif child.is_file(follow_symlinks=False):
+						total_bytes += child.stat(follow_symlinks=False).st_size
+						entries.append(ArchiveEntry(child.path, f"{prefix}{child.name}"))
+				except OSError:
+					continue  # vanished while listing
+			pending.extend(reversed(subfolders))
+		return FolderFileListing(tuple(entries), total_bytes)

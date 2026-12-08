@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 
 from spacemaker.application.transfer_auto_save import TransferAutoSave
@@ -40,6 +41,9 @@ class FakeFileSystem:
 	def exists(self, path: str) -> bool:
 		return True
 
+	def directory_exists(self, path: str) -> bool:
+		return True
+
 
 class FakeOpener:
 	def real_path(self, path: str) -> str:
@@ -57,6 +61,7 @@ class FakeCopier:
 		self.copies: list[tuple[str, str]] = []
 		self.failures: dict[str, Exception] = {}
 		self.cancel_after_chunks: dict[str, int] = {}
+		self.files: set[str] = set()  # destinations written so far; a test removes one to model a deletion
 
 	def copy(
 		self,
@@ -73,6 +78,29 @@ class FakeCopier:
 			raise self.failures[name]
 		on_progress(10, 20)
 		on_progress(20, 20)
+		self.files.add(destination)
+
+
+class _GatedCopier(FakeCopier):
+	"""Blocks inside ``copy`` until the test opens the gate, so a save can be observed while it runs."""
+
+	def __init__(self) -> None:
+		super().__init__()
+		self.entered = threading.Event()
+		self.gate = threading.Event()
+
+	def copy(
+		self,
+		source: str,
+		destination: str,
+		*,
+		chunk_bytes: int,
+		on_progress: Callable[[int, int], None],
+		should_cancel: Callable[[], bool],
+	) -> None:
+		self.entered.set()
+		self.gate.wait(5)
+		super().copy(source, destination, chunk_bytes=chunk_bytes, on_progress=on_progress, should_cancel=should_cancel)
 
 
 class ManualRunner:
@@ -110,6 +138,7 @@ def _service(
 		copier=copier,
 		folder=folder,
 		name_for=lambda folder_path, name: f"{folder_path}/{name}",
+		exists=copier.files.__contains__,
 		publish=published.append,
 		clock_ms=lambda: clock["ms"],
 		start=runner.start,
@@ -328,6 +357,7 @@ def test_given_name_taken_mid_save_when_copy_then_next_free_name_is_used() -> No
 		copier=copier,
 		folder=folder,
 		name_for=lambda _folder_path, _name: next(names),
+		exists=lambda _path: False,
 		publish=published.append,
 		clock_ms=lambda: 0,
 		start=runner.start,
@@ -338,3 +368,202 @@ def test_given_name_taken_mid_save_when_copy_then_next_free_name_is_used() -> No
 	# then
 	assert [dest for _, dest in copier.copies] == ["/x/a.bin", "/x/a (2).bin"]
 	assert _states(published, "a")[-1] is TransferSaveState.SAVED
+
+
+# --- an item already saved is not saved again (SDD-002 amendment, 2026-12-08) -------------
+
+
+def test_given_auto_saved_item_when_explicit_save_then_same_path_and_no_new_copy() -> None:
+	# given
+	service, copier, published, _, runner = _service()
+	service.enqueue_received("f1", "/staged/notes.txt", "notes.txt", TransferOrigin.PHONE)
+	runner.run_all()
+	states_before = len(published)
+	# when
+	saved = service.save_and_wait("f1", "/staged/notes.txt", "notes.txt", timeout_s=1)
+	runner.run_all()
+	# then
+	assert saved == f"{ROOT}/notes.txt"
+	assert copier.copies == [("/staged/notes.txt", f"{ROOT}/notes.txt")]
+	assert len(published) == states_before
+
+
+def test_given_explicit_save_finished_when_explicit_save_again_then_same_path_and_one_copy() -> None:
+	# given
+	service, copier, _, _, runner = _service()
+	service.save("f1", "/staged/report.pdf", "report.pdf")
+	runner.run_all()
+	# when
+	service.save("f1")
+	runner.run_all()
+	# then
+	assert service.saved_path("f1") == f"{ROOT}/report.pdf"
+	assert len(copier.copies) == 1
+
+
+def test_given_pc_item_saved_when_downloaded_again_then_same_path_and_one_copy() -> None:  # S3, S14
+	# given
+	service, copier, _, _, runner = _service()
+	service.enqueue_received("f1", "/home/u/a/report.pdf", "report.pdf", TransferOrigin.PC)
+	first = _save_and_run(service, runner, "f1")
+	# when
+	second = _save_and_run(service, runner, "f1")
+	# then
+	assert first == second == f"{ROOT}/report.pdf"
+	assert len(copier.copies) == 1
+
+
+def test_given_saved_file_deleted_when_explicit_save_then_new_copy_is_written() -> None:
+	# given
+	service, copier, _, _, runner = _service()
+	service.enqueue_received("f1", "/staged/notes.txt", "notes.txt", TransferOrigin.PHONE)
+	runner.run_all()
+	copier.files.discard(f"{ROOT}/notes.txt")
+	# when
+	service.save("f1")
+	runner.run_all()
+	# then
+	assert len(copier.copies) == 2
+	assert service.saved_path("f1") == f"{ROOT}/notes.txt"
+	assert copier.files == {f"{ROOT}/notes.txt"}
+
+
+def test_given_saved_file_deleted_when_new_save_fails_then_stale_path_is_not_reported() -> None:
+	# given
+	service, copier, _, _, runner = _service()
+	service.save("f1", "/staged/a.bin", "a.bin")
+	runner.run_all()
+	copier.files.clear()
+	copier.failures["a.bin"] = FolderNotWritableError()
+	# when
+	service.save("f1")
+	runner.run_all()
+	# then
+	assert service.saved_path("f1") is None
+
+
+def test_given_other_item_with_same_name_when_saved_then_it_is_still_copied() -> None:  # S14
+	# given
+	service, copier, _, _, runner = _service()
+	names = iter([f"{ROOT}/report.pdf", f"{ROOT}/report (2).pdf"])
+	service._name_for = lambda _folder_path, _name: next(names)
+	service.enqueue_received("f1", "/staged/1/report.pdf", "report.pdf", TransferOrigin.PHONE)
+	runner.run_all()
+	# when
+	service.enqueue_received("f2", "/staged/2/report.pdf", "report.pdf", TransferOrigin.PHONE)
+	runner.run_all()
+	# then
+	assert service.saved_path("f1") == f"{ROOT}/report.pdf"
+	assert service.saved_path("f2") == f"{ROOT}/report (2).pdf"
+	assert len(copier.copies) == 2
+
+
+def test_given_session_restarted_when_item_saved_before_then_its_saved_path_is_forgotten() -> None:
+	# given
+	service, _, _, _, runner = _service()
+	service.enqueue_received("f1", "/staged/a.bin", "a.bin", TransferOrigin.PHONE)
+	runner.run_all()
+	# when
+	service.session_ended()
+	service.session_started()
+	# then
+	assert service.saved_path("f1") is None
+
+
+def _save_and_run(service: TransferAutoSave, runner: ManualRunner, file_id: str) -> str:
+	service.save(file_id)
+	runner.run_all()
+	saved = service.saved_path(file_id)
+	assert saved is not None
+	return saved
+
+
+def test_given_item_saved_when_save_folder_changed_then_explicit_save_copies_into_new_folder() -> None:  # S5
+	# given
+	service, copier, _, folder, runner = _service()
+	service.enqueue_received("f1", "/staged/notes.txt", "notes.txt", TransferOrigin.PHONE)
+	runner.run_all()
+	folder.set_folder("/home/u/Received")
+	# when
+	service.save("f1")
+	runner.run_all()
+	# then
+	assert service.saved_path("f1") == "/home/u/Received/notes.txt"
+	assert copier.files == {f"{ROOT}/notes.txt", "/home/u/Received/notes.txt"}
+
+
+def test_given_item_saved_in_sibling_folder_with_shared_prefix_when_saved_then_new_copy() -> None:  # S5
+	# given
+	service, copier, _, folder, runner = _service()
+	folder.set_folder("/home/u/Recv")
+	service.save("f1", "/staged/a.bin", "a.bin")
+	runner.run_all()
+	folder.set_folder("/home/u/Recv2")
+	# when
+	service.save("f1")
+	runner.run_all()
+	# then
+	assert service.saved_path("f1") == "/home/u/Recv2/a.bin"
+	assert len(copier.copies) == 2
+
+
+# --- races between an auto-save finishing and an explicit save (review G12) -------------------
+
+
+def test_given_auto_save_finishing_between_check_and_enqueue_when_explicit_save_then_one_copy() -> None:
+	# given
+	service, copier, _, _, runner = _service()
+	service.enqueue_received("f1", "/staged/notes.txt", "notes.txt", TransferOrigin.PHONE)
+	original = service._already_saved
+
+	def finish_after_check(file_id: str) -> str | None:
+		result = original(file_id)
+		runner.run_all()
+		return result
+
+	service._already_saved = finish_after_check  # type: ignore[method-assign]
+	# when
+	service.save("f1")
+	runner.run_all()
+	# then
+	assert len(copier.copies) == 1
+	assert service.saved_path("f1") == f"{ROOT}/notes.txt"
+
+
+def test_given_save_queued_when_save_and_wait_then_one_path_and_one_copy() -> None:
+	# given
+	service, copier, _, _, runner = _service()
+	service.enqueue_received("f1", "/staged/notes.txt", "notes.txt", TransferOrigin.PHONE)
+	results: list[str] = []
+	waiter = threading.Thread(
+		target=lambda: results.append(service.save_and_wait("f1", "/staged/notes.txt", "notes.txt", timeout_s=5))
+	)
+	# when
+	waiter.start()
+	runner.run_all()
+	waiter.join(timeout=5)
+	# then
+	assert results == [f"{ROOT}/notes.txt"]
+	assert len(copier.copies) == 1
+
+
+def test_given_save_running_when_save_and_wait_then_one_path_and_one_copy() -> None:
+	# given
+	copier = _GatedCopier()
+	service, _, _, _, runner = _service(copier=copier)
+	service.enqueue_received("f1", "/staged/notes.txt", "notes.txt", TransferOrigin.PHONE)
+	job = threading.Thread(target=runner.run_all)
+	job.start()
+	assert copier.entered.wait(5)
+	results: list[str] = []
+	waiter = threading.Thread(
+		target=lambda: results.append(service.save_and_wait("f1", "/staged/notes.txt", "notes.txt", timeout_s=5))
+	)
+	# when
+	waiter.start()
+	copier.gate.set()
+	job.join(timeout=5)
+	waiter.join(timeout=5)
+	# then
+	assert results == [f"{ROOT}/notes.txt"]
+	assert len(copier.copies) == 1

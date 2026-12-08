@@ -56,7 +56,7 @@ class TransferSaveFolder:
 	def open_folder(self) -> None:
 		"""Open the save folder in the file manager (S13, F8 when missing)."""
 		folder = self.folder()
-		if not self._filesystem.exists(folder):
+		if not self._filesystem.directory_exists(folder):
 			raise TransferSaveFolderMissingError(folder)
 		self._opener.open_folder(self._opener.real_path(folder))
 

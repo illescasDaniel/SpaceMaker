@@ -1,0 +1,25 @@
+== S1
+add status 200 ms 39
+row {"id":"t79dac78e9e02","name":"report.pdf","kind":"file","origin":"pc","origin_label":"PC","download_name":"report.pdf","state":"ready","source_display":"~/Documents/Reports/report.pdf"}
+staging copies of report.pdf anywhere in sandbox (excluding source/mv): 
+big files under /tmp/sdd-tip-qa2 other than fixtures: /tmp/sdd-tip-qa2/save/trip-photos (3).zip
+/tmp/sdd-tip-qa2/save/trip-photos (2).zip
+/tmp/sdd-tip-qa2/save/trip-photos.zip
+phone download {"status":200,"ms":11,"bytes":4404019,"cd":"attachment; filename=\"report.pdf\""} sha equal: true
+mtime unchanged: true
+range request status 206
+== S2
+same path again: ["report.pdf:ready"]
+note same path twice: ["report.pdf:ready","note.txt:ready"]
+other dir, different bytes: ["report.pdf:ready","note.txt:ready","note (2).txt:ready"]
+third dir, identical bytes to first: ["report.pdf:ready","note.txt:ready","note (2).txt:ready"]
+vacation twice: ["report.pdf:ready","note.txt:ready","note (2).txt:ready","vacation.zip:preparing"]
+different vacation folder: ["report.pdf:ready","note.txt:ready","note (2).txt:ready","vacation.zip:preparing","vacation (2).zip:preparing"]
+== S3
+vacation rows [{"id":"t3a4386cdccfa","name":"vacation.zip","kind":"folder_zip","origin":"pc","origin_label":"PC","download_name":"vacation.zip","state":"preparing","progress":{"done":17,"total":118},"source_display":"~/Pictures/vacation","file_count":118,"total_bytes":250018000},{"id":"t3d9811ce34c3","name":"vacation (2).zip","kind":"folder_zip","origin":"pc","origin_label":"PC","download_name":"vacation (2).zip","state":"preparing","progress":{"done":0,"total":1},"source_display":"~/Pictures/other/vacation","file_count":1,"total_bytes":3}]
+download {"status":200,"ms":518,"bytes":250033058,"cd":"attachment; filename=\"vacation.zip\""}
+118 entries; compress types [0] bad: None
+files expected 118 got 118 missing ['vacation/IMG_000.jpg', 'vacation/IMG_004.jpg', 'vacation/IMG_008.jpg'] extra ['IMG_000.jpg', 'IMG_004.jpg', 'IMG_008.jpg'] dir entries []
+empty folder add: 400 {"detail":"This folder has no files. Choose a folder that contains at least one file."} rows: 5
+empty-sub still exists: true
+console: 

@@ -1,9 +1,10 @@
 import { ApiError, apiSend } from "./api.js";
-import { errorMessage, onClick, showFormBanner } from "./dom.js";
+import { errorMessage, onClick, setQrImage, showFormBanner } from "./dom.js";
 import { setIconButton } from "./icon-button.js";
 import { applyState, easyFileCountLabel } from "./shell.js";
 import { S } from "./state.js";
 import { createCopyControl } from "./transfer-copy.js";
+import { bindTransferInfo } from "./transfer-info.js";
 import {
 	closeMessageDialog,
 	MessageSendError,
@@ -12,8 +13,18 @@ import {
 	sendErrorFor,
 	textRowParts,
 } from "./transfer-message.js";
+import { hasPcItem, startTransferPoll } from "./transfer-poll.js";
+import {
+	badgeElement,
+	detailElement,
+	rowActionButton,
+	saveBadgeElement,
+	zipProgressElement,
+} from "./transfer-row-parts.js";
 import { failureNoteElement, failureText, progressBarElement, saveRowKind } from "./transfer-save-progress.js";
 import { showTransferSaveProblem, updateTransferSaveSettings } from "./transfer-save-settings.js";
+import { desktopRowView } from "./transfer-state.js";
+import { isUploadPolicyMounted, mountUploadPolicy, updateUploadPolicy } from "./transfer-upload-policy.js";
 import { setUrlField } from "./url-field.js";
 
 /** Full texts already fetched with "Show full text", kept so list re-renders do not collapse them. */
@@ -25,6 +36,7 @@ function showTransferNotice(message) {
 	const status = document.getElementById("transfer-item-status");
 	if (status) {
 		status.textContent = message;
+		status.classList.remove("sr-only");
 	}
 }
 /** Browser-only pick notice: the Transfers status line while that screen is visible, else the form banner. */
@@ -246,6 +258,13 @@ function saveErrorText(err, fallback) {
 	}
 	return errorMessage(err, fallback);
 }
+/** Re-reads the session while Transfers is open (see `bindLanDesktop`); a 404 from a save refreshes at once (S9). */
+let transferPoller = null;
+function refreshAfterMissingItem(err) {
+	if (err instanceof ApiError && err.status === 404) {
+		void transferPoller?.refreshNow();
+	}
+}
 function saveTransferItemToDocuments(fileId) {
 	return apiSend("POST", "/api/transfer/save", { file_id: fileId })
 		.then((result) => {
@@ -253,6 +272,7 @@ function saveTransferItemToDocuments(fileId) {
 		})
 		.catch((err) => {
 			showTransferSaveProblem(saveErrorText(err, "Could not save to the save folder."));
+			refreshAfterMissingItem(err);
 		});
 }
 function shouldShowDownloadAll(count) {
@@ -269,6 +289,7 @@ function saveAllTransferItemsToDocuments() {
 		})
 		.catch((err) => {
 			window.alert(errorMessage(err, "Could not build the zip."));
+			refreshAfterMissingItem(err);
 		})
 		.finally(() => {
 			if (button instanceof HTMLButtonElement) {
@@ -282,7 +303,11 @@ function saveRowButton(fileId, kind) {
 	btn.type = "button";
 	btn.className = "btn btn-secondary transfer-dl";
 	if (kind === "saved") {
-		setIconButton(btn, "fa-eye", "Open saved file");
+		// Frame: a green "Open" pill (the eye button of SDD-002); the accessible name stays "Open saved file".
+		btn.classList.add("transfer-open");
+		btn.textContent = "Open";
+		btn.setAttribute("aria-label", "Open saved file");
+		btn.title = "Open saved file";
 		btn.addEventListener("click", () => {
 			apiSend("POST", "/api/transfer/open-file", { file_id: fileId }).catch((err) => {
 				showTransferSaveProblem(saveErrorText(err, "Could not open the saved file."), {
@@ -308,17 +333,50 @@ function saveRowButton(fileId, kind) {
 			saveTransferItemToDocuments(fileId);
 		});
 	} else {
-		setIconButton(btn, "fa-download", "Download");
+		setIconButton(btn, "fa-arrow-down", "Download");
 		btn.addEventListener("click", () => {
 			saveTransferItemToDocuments(fileId);
 		});
 	}
 	return btn;
 }
+/** Row action of a broken item: `POST /api/transfer/<action>` with the file id, then the new snapshot. */
+function brokenRowAction(action, fileId) {
+	apiSend("POST", `/api/transfer/${action}`, { file_id: fileId })
+		.then((snapshot) => {
+			applyState(snapshot);
+		})
+		.catch((err) => {
+			showTransferSaveProblem(
+				errorMessage(err, action === "remove" ? "Could not remove the item." : "Could not try again."),
+			);
+		});
+}
+function changeUploadPolicy(policy) {
+	return apiSend("POST", "/api/transfer/upload-policy", { policy })
+		.then((snapshot) => {
+			applyState(snapshot);
+		})
+		.catch((err) => {
+			showTransferSaveProblem(errorMessage(err, "Could not change who can upload."));
+		});
+}
 function updateTransferUi(next) {
 	if (next.transfer_save) {
-		updateTransferSaveSettings(next.transfer_save);
+		updateTransferSaveSettings(
+			next.transfer_save,
+			next.documents_receive_root
+				? {
+						path: next.documents_receive_root,
+						display: next.documents_receive_root_display || next.documents_receive_root,
+					}
+				: undefined,
+		);
 	}
+	if (!isUploadPolicyMounted()) {
+		mountUploadPolicy(changeUploadPolicy);
+	}
+	updateUploadPolicy(next.transfer_upload_policy);
 	const session = next.transfers_session;
 	const uploadQr = document.getElementById("transfer-qr");
 	const uploadWait = document.getElementById("transfer-qr-wait");
@@ -337,13 +395,15 @@ function updateTransferUi(next) {
 	if (session?.active && uploadQr instanceof HTMLImageElement) {
 		uploadQr.hidden = false;
 		if (session.qr_url) {
-			uploadQr.src = session.qr_url + "&_=" + Date.now();
+			// Only a changed phone URL reloads the image: state pushes arrive several times a second during zip builds.
+			setQrImage(uploadQr, session.qr_url, "transfer-qr");
 		}
 		if (uploadWait) {
 			uploadWait.hidden = true;
 		}
 	} else if (uploadQr instanceof HTMLImageElement) {
 		uploadQr.hidden = true;
+		setQrImage(uploadQr, "", "transfer-qr");
 		if (uploadWait) {
 			uploadWait.hidden = false;
 			uploadWait.textContent = "Waiting to start transfer session…";
@@ -363,17 +423,30 @@ function updateTransferUi(next) {
 			name.textContent = item.name || "";
 			const from = document.createElement("span");
 			from.className = "transfer-item-from";
-			from.textContent =
-				(item.kind === "folder_zip" ? "folder · " : "") +
-				"from " +
-				(item.origin_label || (item.origin === "pc" ? "PC" : "Phone"));
+			from.textContent = "from " + (item.origin_label || (item.origin === "pc" ? "PC" : "Phone"));
+			const view = desktopRowView(item, next.transfer_upload_policy === "pc_only");
+			const save = next.transfer_save?.items[item.id];
+			let kind = saveRowKind(save);
+			// A state badge (preparing, moved, failed) wins; a ready file says whether it is saved yet (frames).
+			const badge = badgeElement(view) ?? saveBadgeElement(item.kind, view.state, kind);
+			if (badge) {
+				from.append(" ", badge);
+			}
+			if (view.state === "failed" || view.state === "unavailable") {
+				li.classList.add("transfer-item-broken");
+			}
 			meta.appendChild(name);
 			meta.appendChild(from);
+			const detail = detailElement(view);
+			if (detail) {
+				meta.appendChild(detail);
+			}
+			if (view.state === "preparing") {
+				meta.appendChild(zipProgressElement(item.name || "item", view));
+			}
 			if (item.kind === "text") {
 				buildTextRow(item, li, name, meta);
 			}
-			const save = next.transfer_save?.items[item.id];
-			let kind = saveRowKind(save);
 			// Browser-only mode: no eye, the Download button stays (S15).
 			if (!hasDesktop && kind === "saved") {
 				kind = "download";
@@ -385,8 +458,18 @@ function updateTransferUi(next) {
 			if (item.kind === "text") {
 				appendTextControls(item, li);
 			}
-			li.appendChild(saveRowButton(item.id, kind));
-			if (save && kind === "saving") {
+			if (view.downloadVisible) {
+				const download = saveRowButton(item.id, view.downloadEnabled ? kind : "download");
+				download.disabled = !view.downloadEnabled;
+				li.appendChild(download);
+			}
+			if (view.showRetry) {
+				li.appendChild(rowActionButton("Try again", "transfer-retry", () => brokenRowAction("retry", item.id)));
+			}
+			if (view.showRemove) {
+				li.appendChild(rowActionButton("Remove", "transfer-remove", () => brokenRowAction("remove", item.id)));
+			}
+			if (save && kind === "saving" && view.downloadEnabled) {
 				li.appendChild(progressBarElement(item.name || "item", save));
 			}
 			if (item.kind === "text" && item.truncated) {
@@ -404,7 +487,9 @@ function updateTransferUi(next) {
 		downloadAll.hidden = !shouldShowDownloadAll(items.length);
 	}
 	if (status) {
+		// The frames show no count: it stays for screen readers until a notice needs the line.
 		status.textContent = items.length === 1 ? "1 item in session" : items.length + " items in session";
+		status.classList.add("sr-only");
 	}
 }
 export function bindAddMenus() {
@@ -434,13 +519,25 @@ export function bindAddMenus() {
 	document.addEventListener("keydown", (ev) => {
 		if (ev.key === "Escape") {
 			for (const wrap of wraps) {
+				const wasOpen = wrap.querySelector(".add-menu")?.hidden === false;
 				setOpen(wrap, false);
+				if (wasOpen) {
+					wrap.querySelector(".btn-add-more")?.focus();
+				}
 			}
 		}
 	});
 }
 function bindLanDesktop() {
 	bindAddMenus();
+	bindTransferInfo();
+	transferPoller?.stop();
+	transferPoller = startTransferPoll({
+		shouldPoll: () => transfersVisible() && hasPcItem(S.state),
+		fetchSnapshot: () => apiSend("GET", "/api/settings"),
+		current: () => S.state,
+		apply: applyState,
+	});
 	function mergeShareSelection(extra) {
 		const base = S.state?.share_selection ? S.state.share_selection.slice() : [];
 		const seen = {};

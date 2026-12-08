@@ -1,0 +1,59 @@
+# figcraft compare: Transfers / uploads off (capture = browser screenshot 880x860 viewport scaled 0.909 then resized to 880x860; renderer is not pixel exact)
+differs: content Transfers / uploads off (8.4%), expected #F7F8FA, got #EBEFF0
+differs: content Settings (14.1%), expected #EEF0F5, got #E1E2E3
+differs: content Item list (5.5%), expected #FAFBFB, got #F2F3F5
+differs: content Folder field (36.4%), expected #F4F5F6, got #BABABB
+differs: content Footnote (68.4%), expected #EFF0F1, got #F1F2F5
+differs: content Segmented control (24.8%), expected #E3E7F0, got #E0E0E0
+differs: color Add button (99.7%), expected #3B75E5, got #F7F8FA
+differs: content Lead (69.0%), expected #F0F0F2, got #F8F9FA
+differs: content Hint (78.3%), expected #E4E6EA, got #D0D1D2
+differs: content URL field (23.0%), expected #EBEDF1, got #CBCCCD
+differs: color Lead title (85.7%), expected #CFD0D3, got #F0F3F5
+differs: content Button / Copy (59.5%), expected #E1E4E9, got #878787
+differs: content Caption (66.0%), expected #E4E5E8, got #DFE4E9
+differs: color Label (85.0%), expected #CED2DA, got #E2E2E2
+differs: content QR code (6.9%), expected #EEEEF0, got #F7F8FA
+differs: color Title (90.9%), expected #CCCED1, got #F6F7F9
+differs: color Item / report.pdf (100.0%), expected #FAFBFB, got #F2F3F5
+differs: content Hint (74.3%), expected #E2E4E9, got #F7F8FA
+differs: color Item / holiday.jpg (99.3%), expected #FAFBFB, got #F2F4F7
+differs: color Item / vacation.zip (98.4%), expected #FAFAFB, got #F1F3F5
+differs: content Caption (66.6%), expected #E4E5E8, got #F7F8FA
+differs: color Divider 2 (98.6%), expected #DDE1E8, got #D6D7D8
+differs: color Divider 1 (97.3%), expected #DDE1E8, got #D5D6D7
+differs: color Path (82.5%), expected #D7D9DB, got #CDCDCE
+differs: content URL (68.1%), expected #DDE0E5, got #D0D0D1
+differs: color Switch on (100.0%), expected #7AA1ED, got #F7F8FA
+differs: content Caption (68.5%), expected #E4E5E8, got #F4F5F8
+differs: color Item name (87.5%), expected #C4C6CA, got #F7F8FA
+differs: color Item name (85.9%), expected #CCCED1, got #F7F8FA
+differs: color Label (89.5%), expected #CDD0D5, got #F7F8FA
+differs: color Label (87.9%), expected #CFD1D6, got #F7F8FA
+differs: color Item name (90.1%), expected #C9CACE, got #F7F8FA
+differs: color Label (90.3%), expected #C3C7CD, got #F7F8FA
+differs: color Badge text (81.4%), expected #CBD0D8, got #F6F7F9
+differs: color Badge text (81.4%), expected #CBD0D8, got #F7F8FA
+differs: color Label (91.7%), expected #BDC1C8, got #F7F8FA
+differs: color Breadcrumb (80.4%), expected #E5E6E9, got #9DB6C8
+differs: color Label (89.5%), expected #D9DBE0, got #F7F8FA
+differs: content Label (73.4%), expected #D1DFF9, got #F8F8FA
+differs: content Segment / Only this PC (9.2%), expected #E0E9FA, got #F9F9FB
+differs: content Button / Choose folder… (7.2%), expected #DDE0E6, got #F7F8FA
+differs: content Button / Open folder (7.4%), expected #DCE0E5, got #F7F8FA
+differs: content Origin (66.8%), expected #E4E6E9, got #F7F8FA
+differs: color Glyph (91.2%), expected #B3D4BF, got #F7F8FA
+differs: content Open saved file button (eye) (10.8%), expected #D4EBDB, got #F7F8FA
+differs: color Badge text (90.3%), expected #B4D4BF, got #F7F8FA
+differs: content Origin (69.6%), expected #E5E6E9, got #F7F8FA
+differs: content Origin (69.6%), expected #E5E6E9, got #F7F8FA
+differs: color Label (82.2%), expected #BEC1C8, got #7F7F7F
+differs: content QR label (79.9%), expected #CED1D6, got #F7F8FA
+differs: content Label (48.9%), expected #4D81E8, got #F7F8FA
+differs: content Download button (8.4%), expected #E5E8ED, got #F7F8FA
+differs: content Download button (8.4%), expected #E5E8ED, got #F7F8FA
+differs: color Glyph (89.4%), expected #D1D5DB, got #F7F8FA
+differs: color Glyph (89.4%), expected #D1D5DB, got #F7F8FA
+differs: content Badge / Not downloaded (2.7%), expected #DADEE5, got #F4F5F8
+differs: content Knob (12.7%), expected #DAE5FA, got #F7F8FA
+Transfers / uploads off vs capture-uploads-off-880x860.png: 12.8% changed, 57 layer(s) differ

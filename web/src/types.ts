@@ -189,6 +189,19 @@ export interface TransferItem {
 	origin: "pc" | "phone";
 	origin_label: string;
 	download_name: string;
+	/** SDD-003: absent on older servers (then the row is ready). */
+	state?: "ready" | "preparing" | "failed" | "unavailable";
+	/** While `state` is "preparing": files zipped so far. */
+	progress?: { done: number; total: number };
+	failure?: "source_missing" | "zip_failed" | "no_space" | null;
+	/** Loopback snapshot only, PC items: the file's path in `~/…` style. */
+	source_display?: string;
+	/** Loopback snapshot only, PC folder zips: files in the folder. */
+	file_count?: number;
+	/** Loopback snapshot only, PC folder zips: total bytes of the folder's files. */
+	total_bytes?: number;
+	/** Server-written reason for a failed zip, shown as given when present. */
+	failure_detail?: string;
 	/** Text rows only: the server-cut preview (at most 200 characters), shown as given. */
 	preview?: string;
 	/** Text rows only: true when the preview is shorter than the full text. */
@@ -319,6 +332,8 @@ export interface AppSnapshot {
 	file_share?: LanSessionSnapshot;
 	transfers_session?: LanSessionSnapshot;
 	transfer_save?: TransferSaveSnapshot;
+	/** Who may upload into the Transfers session (SDD-003). */
+	transfer_upload_policy?: "pc_only" | "anyone_with_qr";
 	documents_receive_root?: string;
 	documents_receive_root_display?: string;
 	documents_receive_file_count?: number;

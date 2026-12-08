@@ -1,6 +1,14 @@
 import { setIconButton } from "./icon-button.ts";
 import { createCopyControl } from "./transfer-copy.ts";
 import { textRowParts } from "./transfer-message.ts";
+import {
+	downloadAllView,
+	isUploadsDisabled,
+	phoneRowView,
+	pollIntervalMs,
+	UPLOADS_OFF_BANNER,
+	uploadsAllowedFrom,
+} from "./transfer-state.ts";
 import type { TransferItem } from "./types.ts";
 
 /** The fields of a session file the phone page uses for message rows. */
@@ -103,10 +111,26 @@ export function renderPhoneTextRow(
 
 declare global {
 	interface Window {
-		transferPhone?: { renderTextRow: typeof renderPhoneTextRow };
+		transferPhone?: {
+			renderTextRow: typeof renderPhoneTextRow;
+			rowView: typeof phoneRowView;
+			pollIntervalMs: typeof pollIntervalMs;
+			downloadAllView: typeof downloadAllView;
+			uploadsAllowedFrom: typeof uploadsAllowedFrom;
+			isUploadsDisabled: typeof isUploadsDisabled;
+			uploadsOffBanner: string;
+		};
 	}
 }
 
-window.transferPhone = { renderTextRow: renderPhoneTextRow };
+window.transferPhone = {
+	renderTextRow: renderPhoneTextRow,
+	rowView: phoneRowView,
+	pollIntervalMs,
+	downloadAllView,
+	uploadsAllowedFrom,
+	isUploadsDisabled,
+	uploadsOffBanner: UPLOADS_OFF_BANNER,
+};
 /** Lets the page re-render rows it drew before this module loaded. */
 window.dispatchEvent(new Event("transferphone-ready"));

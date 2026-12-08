@@ -1,0 +1,28 @@
+add photos-2024 200
+snap0 [{"n":"report.pdf","s":"ready","sd":"~/Documents/Reports/report.pdf"},{"n":"photos-2024.zip","s":"failed","fail":"zip_failed","sd":"~/Pictures/photos-2024","fd":"A file in the folder could not be read"},{"n":"holiday.jpg","s":"ready"}]
+S9 desk detect ms 15006
+S9 phone detect ms after desk 32
+S9 desk: from this PC. | Auto-download | New items from other devices are saved to the save folder automatically. | Save folder | Use default | Who can upload | Only this PC | This PC and anyone with the QR | Phones can add files and messages too. | + | Add | ▾ | Download all | report.pdf | from PC | Not downloaded | Shared from ~/Documents/Reports/report.pdf | photos-2024.zip | from PC | Could not prepare zip | A file in the folder could not be read | Try again | Remove | holiday.jpg | from Phone | Saved | 3 items in session | Files you add from this PC are shared from where they are on this PC: nothing is copied, and ending the session never changes them. Folders are zipped once, when you add them.
+S9 phone: SpaceMaker | Upload and download in this shared session. | Files you add from the PC stay on the PC and are available only while Transfers is open. Files from phones are deleted when the PC closes Transfers. | 3 items in session | UPLOAD | Choose files or folder | Send a message | Pick files or a folder from this device. Folders upload as a zip. | SESSION FILES | report.pdf | from PC | No longer available on the PC | photos-2024.zip | from PC | Could not be prepared | holiday.jpg | from Phone | Download all (.zip)
+S9 loop snapshot [{"n":"report.pdf","s":"unavailable","fail":"source_missing","sd":"~/Documents/Reports/report.pdf","all":["id","name","kind","origin","origin_label","download_name","state","failure","source_display"]},{"n":"photos-2024.zip","s":"failed","fail":"zip_failed","sd":"~/Pictures/photos-2024","all":["id","name","kind","origin","origin_label","download_name","state","failure","failure_detail","source_display","file_count","total_bytes"]},{"n":"holiday.jpg","s":"ready","all":["id","name","kind","origin","origin_label","download_name","state"]}]
+S9 phone snapshot [{"n":"report.pdf","s":"unavailable","fail":"source_missing"},{"n":"photos-2024.zip","s":"failed","fail":"zip_failed"},{"n":"holiday.jpg","s":"ready"}]
+S9 phone download 410 {"detail":"unavailable"}
+S9 restored desk: Phones can add files and messages too. | + | Add | ▾ | Download all | report.pdf | from PC | Not downloaded | Shared from ~/Documents/Reports/report.pdf | photos-2024.zip | from PC | Could not prepare zip | A file in the folder could not be read | Try again | Remove | holiday.jpg | from Phone | Saved | 3 items in session | Files you add from this PC are shared from where they are on this PC: nothing is copied, and ending the session never changes them. Folders are zipped once, when you add them.
+S9 restored phone: SpaceMaker | Upload and download in this shared session. | Files you add from the PC stay on the PC and are available only while Transfers is open. Files from phones are deleted when the PC closes Transfers. | 3 items in session | UPLOAD | Choose files or folder | Send a message | Pick files or a folder from this device. Folders upload as a zip. | SESSION FILES | report.pdf | from PC | photos-2024.zip | from PC | Could not be prepared | holiday.jpg | from Phone | Download all (.zip)
+S9 restored download 200 4172751
+remove ready item 409 {"detail":"only a broken row can be removed"}
+retry non-failed 409 {"detail":"only a failed zip can be tried again"}
+remove unknown 404
+remove buttons 1
+after Remove: [["report.pdf","unavailable"],["holiday.jpg","ready"]]
+original exists in mv: true
+S10 row undefined
+file:///tmp/sdd-tip-qa2/pw/fc.mjs:50
+const rt1 = await s.api('POST','/api/transfer/retry',{file_id:pid.id}); out('S10 retry (still locked)', rt1.status);
+                                                                  ^
+
+TypeError: Cannot read properties of undefined (reading 'id')
+    at file:///tmp/sdd-tip-qa2/pw/fc.mjs:50:67
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.15.0

@@ -1,0 +1,20 @@
+# S13: Download all with building/broken rows
+17:50:35
+phone download-all http=200 ttfb=12.627144s total=15.563102s size=1942013068
+17:50:50
+HTTP/1.1 200 OK
+date: Tue, 08 Dec 2026 16:50:35 GMT
+server: uvicorn
+content-disposition: attachment; filename="SpaceMaker-transfer.zip"
+content-type: application/zip
+accept-ranges: bytes
+content-length: 1942013068
+last-modified: Tue, 08 Dec 2026 16:50:47 GMT
+31.94 (('many7.zip', 'ready', None), ('many8.zip', 'ready', None), ('many9.zip', 'ready', None), ('many10.zip', 'preparing', 160000))
+32.14 (('many7.zip', 'ready', None), ('many8.zip', 'ready', None), ('many9.zip', 'ready', None), ('many10.zip', 'preparing', 180000))
+32.55 (('many7.zip', 'ready', None), ('many8.zip', 'ready', None), ('many9.zip', 'ready', None), ('many10.zip', 'ready', None))
+32 entries
+['report.pdf', 'report (2).pdf', 'report (3).pdf', 'report (4).pdf', 'vacation.zip', 'vacation (2).zip', 'vac.zip', 'up1.txt', 'Message 17-46.txt', 'phone-file.txt', 'Message 17-46 (2).txt', 'trip-photos.zip', 'big.zip', 'dup_same.pdf', 'Message 17-46 (3).txt', 'unread.zip', 'slow.zip', 'many.zip', 'k10.zip', 'sp1g.bin', 'r1.pdf', 'r2.pdf', 'r3.pdf', 'many2.zip', 'many3.zip', 'many4.zip', 'many5.zip', 'many6.zip', 'many7.zip', 'many8.zip', 'many9.zip', 'many10.zip']
+nospace present? False
+gone.pdf present? False
+many7..10 present: [True, True, True, True]

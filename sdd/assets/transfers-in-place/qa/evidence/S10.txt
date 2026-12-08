@@ -1,0 +1,41 @@
+# S10 (F2)
+10
+add unread http=200 t=0.047827
+add nospace http=200 t=0.042970
+-- loopback
+  {'id': 't0ca5e736d9f4', 'name': 'unread.zip', 'state': 'failed', 'failure': 'zip_failed', 'source_display': '/tmp/sdd-tip-qa/f2/unread'}
+  {'id': 't0e47ca98f485', 'name': 'nospace.zip', 'state': 'failed', 'failure': 'no_space', 'source_display': '/tmp/sdd-tip-qa/f2/nospace'}
+  {'id': 't30bae9766227', 'name': 'gone.pdf', 'state': 'unavailable', 'failure': 'source_missing', 'source_display': '/tmp/sdd-tip-qa/src/s9/gone.pdf'}
+-- phone
+  {'id': 't0ca5e736d9f4', 'name': 'unread.zip', 'state': 'failed', 'failure': 'zip_failed'}
+  {'id': 't0e47ca98f485', 'name': 'nospace.zip', 'state': 'failed', 'failure': 'no_space'}
+  {'id': 't30bae9766227', 'name': 'gone.pdf', 'state': 'unavailable', 'failure': 'source_missing'}
+-- staging listing (partial files?)
+-rw-------    1 daniel daniel         3 dic  8 17:46 t1272347fb10e
+-rw-------    1 daniel daniel        16 dic  8 17:46 t43d17782e848
+-rw-r--r--    1 daniel daniel  37591602 dic  8 17:39 t830e5669d1b2
+-rw-------    1 daniel daniel         5 dic  8 17:46 t8e14340092ab
+-rw-r--r--    1 daniel daniel 524289224 dic  8 17:46 tb237677c6d29
+-rw-r--r--    1 daniel daniel       131 dic  8 17:39 tb3241dda6217
+-rw-r--r--    1 daniel daniel       131 dic  8 17:39 tba84f95875a5
+-rw-------    1 daniel daniel         3 dic  8 17:46 tbca0a06cb1e9
+-rw-------    1 daniel daniel         7 dic  8 17:46 te78271e9a444
+-rw-r--r--    1 daniel daniel   1624964 dic  8 17:46 tf13ca5b15a01
+-- phone download of failed
+HTTP/1.1 410 Gone
+date: Tue, 08 Dec 2026 16:48:19 GMT
+server: uvicorn
+content-length: 24
+content-type: application/json
+
+{"detail":"unavailable"}-- Remove on failed row not tested yet; Try again on unread (still unreadable)
+scas Romero","app_contact":"contact@daniel-ir.eu"} http=200
+  {'id': 't0ca5e736d9f4', 'name': 'unread.zip', 'state': 'failed', 'failure': 'zip_failed', 'source_display': '/tmp/sdd-tip-qa/f2/unread'}
+  {'id': 't0e47ca98f485', 'name': 'nospace.zip', 'state': 'failed', 'failure': 'no_space', 'source_display': '/tmp/sdd-tip-qa/f2/nospace'}
+  {'id': 't30bae9766227', 'name': 'gone.pdf', 'state': 'unavailable', 'failure': 'source_missing', 'source_display': '/tmp/sdd-tip-qa/src/s9/gone.pdf'}
+-- fix permission then Try again
+scas Romero","app_contact":"contact@daniel-ir.eu"} http=200
+  {'id': 't0ca5e736d9f4', 'name': 'unread.zip', 'state': 'ready', 'source_display': '/tmp/sdd-tip-qa/f2/unread'}
+  {'id': 't0e47ca98f485', 'name': 'nospace.zip', 'state': 'failed', 'failure': 'no_space', 'source_display': '/tmp/sdd-tip-qa/f2/nospace'}
+  {'id': 't30bae9766227', 'name': 'gone.pdf', 'state': 'unavailable', 'failure': 'source_missing', 'source_display': '/tmp/sdd-tip-qa/src/s9/gone.pdf'}
+Screenshots: shots/desktop-item-problems.jpg shots/phone-item-unavailable.jpg (match frames' copy and badges; paths shown absolute because sandbox is outside ~). Desktop text: 'Could not prepare zip' / 'Not enough free disk space for the zip (needs about 100.1 GB)' / Try again + Remove; 'File moved or deleted' / 'Was /tmp/.../gone.pdf. Phones cannot download it.' / Remove. Phone: 'Could not be prepared', 'No longer available on the PC'.

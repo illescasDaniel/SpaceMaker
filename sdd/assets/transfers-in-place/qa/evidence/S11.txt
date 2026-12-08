@@ -1,0 +1,4 @@
+# S11 (F4) NOT RUN
+Needs a zip that stays 'preparing' > 120 s. Tried: (1) folder containing a FIFO -> the app skipped the non-regular file, zip ready at once (evidence/FIFO-setup.txt);
+(2) 200,000 tiny files -> build ~3.5-7 s (evidence/many-files.txt); five such folders queued -> ~40 s total (evidence/S3-queue-poll.txt). Reaching 120 s would need ~7 M files or ~270 GB on a 16 GB tmpfs sandbox. No synthetic data in a reasonable time/space; app not patched.
+Related observed: a phone download held while a zip was preparing waited ~15 s then streamed 200 (evidence/S4.txt).

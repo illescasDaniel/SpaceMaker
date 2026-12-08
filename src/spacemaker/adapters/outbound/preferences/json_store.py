@@ -62,6 +62,18 @@ class JsonUserPreferences:
 			data["transfer_auto_download"] = bool(enabled)
 			self._write_unlocked(data)
 
+	def get_transfer_upload_policy(self) -> str | None:
+		value = self._read().get("transfer_upload_policy")
+		if isinstance(value, str) and value.strip():
+			return value
+		return None
+
+	def set_transfer_upload_policy(self, value: str) -> None:
+		with self._lock:
+			data = self._read_unlocked()
+			data["transfer_upload_policy"] = value
+			self._write_unlocked(data)
+
 	def get_transfer_save_folder(self) -> str | None:
 		value = self._read().get("transfer_save_folder")
 		if isinstance(value, str) and value.strip():

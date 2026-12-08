@@ -1,0 +1,19 @@
+# extra E2: bad inputs
+policy empty body
+{"detail":"invalid policy"} http=400
+policy missing
+{"detail":[{"type":"string_type","loc":["body","policy"],"msg":"Input should be a valid string","input":null}]} http=422
+download unknown id
+{"detail":"file not found"} http=404
+download invalid token
+{"detail":"file not found"} http=404
+retry unknown
+{"detail":"transfer item not found"} http=404
+add nonexistent path
+tools_available":true},"app_version":"1.4.0","app_author":"Daniel Illescas Romero","app_contact":"contact@daniel-ir.eu"} http=200
+add from LAN
+{"detail":"desktop-only"} http=403
+add-text from LAN
+{"detail":"desktop-only"} http=403
+retry/remove from LAN
+{"detail":"desktop-only"} http=403

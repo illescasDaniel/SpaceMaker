@@ -1,0 +1,10 @@
+# S3-budget: 500MB folder build rate
+VmRSS:	  104816 kB
+add returned after 0.015s
+first preparing seen at 0.016 ('preparing', "{'done': 0, 'total': 10}")
+state ready total 0.23s rate 2321 MB/s
+max rss MB 103
+VmRSS:	  105580 kB
+-rw-r--r--    1 daniel daniel       131 dic  8 17:39 tba84f95875a5
+-rw-------    1 daniel daniel         3 dic  8 17:46 tbca0a06cb1e9
+-rw-r--r--    1 daniel daniel   1624964 dic  8 17:46 tf13ca5b15a01

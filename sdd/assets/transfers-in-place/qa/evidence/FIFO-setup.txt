@@ -1,0 +1,3 @@
+# FIFO hold: add folder with a FIFO (build blocks on read)
+add http=200 t=0.023837
+{'id': 't85223348a179', 'name': 'slow.zip', 'state': 'ready'}

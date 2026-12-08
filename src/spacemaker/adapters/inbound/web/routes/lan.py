@@ -13,8 +13,10 @@ from spacemaker.adapters.inbound.web.media_paths import _attachment_named
 from spacemaker.adapters.inbound.web.models import (
 	ShareSelectionBody,
 	TransferAddBody,
+	TransferItemBody,
 	TransferSaveBody,
 	TransferTextBody,
+	TransferUploadPolicyBody,
 )
 from spacemaker.adapters.inbound.web.qr_svg import qr_svg_response
 from spacemaker.application.file_share_manifest import EmptyShareSelectionError
@@ -24,7 +26,22 @@ from spacemaker.domain.download_all import DownloadAllBuildError, DownloadAllKin
 from spacemaker.domain.transfer_save import TransferSaveFailedError
 from spacemaker.domain.transfer_session import TransferOrigin
 from spacemaker.domain.transfer_text import TransferTextError
+from spacemaker.domain.transfer_upload_policy import TransferUploadsDisabledError, parse_transfer_upload_policy
+from spacemaker.domain.transfer_zip import (
+	RETRY_AFTER_SECONDS,
+	TransferItemStateError,
+	TransferItemUnavailableError,
+	TransferStillPreparingError,
+)
 from spacemaker.domain.upload_paths import is_safe_upload_relative_path
+
+
+def _still_preparing() -> HTTPException:
+	return HTTPException(status_code=503, detail="still_preparing", headers={"Retry-After": str(RETRY_AFTER_SECONDS)})
+
+
+def _uploads_disabled() -> HTTPException:
+	return HTTPException(status_code=403, detail="uploads_disabled")
 
 
 def build_lan_router(services: AppServices) -> APIRouter:
@@ -61,9 +78,42 @@ def build_lan_router(services: AppServices) -> APIRouter:
 			raise HTTPException(status_code=403, detail=str(exc)) from exc
 		except FileNotFoundError as exc:
 			raise HTTPException(status_code=404, detail=str(exc)) from exc
+		except TransferItemStateError as exc:
+			raise HTTPException(status_code=409, detail=str(exc)) from exc
 		except TransferSaveFailedError as exc:
 			failure = exc.failure.value if exc.failure else None
 			raise HTTPException(status_code=409, detail={"message": "Not saved", "failure": failure}) from exc
+
+	@router.post("/api/transfer/upload-policy")
+	def transfer_upload_policy(request: Request, body: TransferUploadPolicyBody) -> dict[str, object]:
+		require_loopback(request)
+		policy = parse_transfer_upload_policy(body.policy)
+		if policy is None:
+			raise HTTPException(status_code=400, detail="invalid policy")
+		services.set_transfer_upload_policy(policy)
+		return services.enriched_snapshot()
+
+	@router.post("/api/transfer/retry")
+	def transfer_retry(request: Request, body: TransferItemBody) -> dict[str, object]:
+		require_loopback(request)
+		try:
+			services.retry_transfer_item(body.file_id)
+		except FileNotFoundError as exc:
+			raise HTTPException(status_code=404, detail=str(exc)) from exc
+		except TransferItemStateError as exc:
+			raise HTTPException(status_code=409, detail=str(exc)) from exc
+		return services.enriched_snapshot()
+
+	@router.post("/api/transfer/remove")
+	def transfer_remove(request: Request, body: TransferItemBody) -> dict[str, object]:
+		require_loopback(request)
+		try:
+			services.remove_transfer_item(body.file_id)
+		except FileNotFoundError as exc:
+			raise HTTPException(status_code=404, detail=str(exc)) from exc
+		except TransferItemStateError as exc:
+			raise HTTPException(status_code=409, detail=str(exc)) from exc
+		return services.enriched_snapshot()
 
 	@router.post("/api/transfer/save-all")
 	def transfer_save_all(request: Request) -> dict[str, str]:
@@ -74,6 +124,8 @@ def build_lan_router(services: AppServices) -> APIRouter:
 			raise HTTPException(status_code=403, detail=str(exc)) from exc
 		except NothingToDownloadError as exc:
 			raise HTTPException(status_code=404, detail="nothing to download") from exc
+		except TransferStillPreparingError as exc:
+			raise _still_preparing() from exc
 		except (DownloadAllBuildError, OSError) as exc:
 			raise HTTPException(status_code=500, detail="could not build zip") from exc
 
@@ -86,6 +138,8 @@ def build_lan_router(services: AppServices) -> APIRouter:
 			raise HTTPException(status_code=403, detail="session ended") from exc
 		except NothingToDownloadError as exc:
 			raise HTTPException(status_code=404, detail="nothing to download") from exc
+		except TransferStillPreparingError as exc:
+			raise _still_preparing() from exc
 		except DownloadAllBuildError as exc:
 			raise HTTPException(status_code=500, detail="could not build zip") from exc
 		background.add_task(zip_path.unlink, missing_ok=True)
@@ -216,27 +270,38 @@ def build_lan_router(services: AppServices) -> APIRouter:
 		)
 
 	@router.get("/api/transfer/session")
-	def transfer_session_status(t: str = "") -> dict[str, object]:
+	def transfer_session_status(request: Request, t: str = "") -> dict[str, object]:
 		if not services.transfer_token_valid(t):
-			return {"active": False, "files": []}
-		return {"active": True, "files": services.transfer_manifest(t)}
+			return {"active": False, "uploads_allowed": False, "files": []}
+		client = request.client
+		loopback = client is not None and is_loopback_client_host(client.host)
+		return {
+			"active": True,
+			"uploads_allowed": not services.transfer_uploads_blocked(t),
+			"files": services.transfer_manifest(t, include_source=loopback),
+		}
 
 	@router.get("/api/transfer/download")
 	def transfer_download(t: str = "", file_id: str = "") -> FileResponse:
 		if not file_id:
 			raise HTTPException(status_code=400, detail="file_id required")
-		item = services.resolve_transfer_download(t, file_id)
+		try:
+			item = services.resolve_transfer_download(t, file_id)
+		except TransferStillPreparingError as exc:
+			raise _still_preparing() from exc
+		except TransferItemUnavailableError as exc:
+			raise HTTPException(status_code=410, detail="unavailable") from exc
 		if item is None:
 			raise HTTPException(status_code=404, detail="file not found")
 		if item.kind.value == "folder_zip":
 			return FileResponse(
-				item.staged_path,
+				item.source_path,
 				media_type="application/zip",
 				headers={"Content-Disposition": _attachment_named(item.display_name)},
 			)
 		if item.kind.value == "text":
 			return FileResponse(
-				item.staged_path,
+				item.source_path,
 				media_type="text/plain; charset=utf-8",
 				headers={
 					"Content-Disposition": _attachment_named(item.display_name),
@@ -244,7 +309,7 @@ def build_lan_router(services: AppServices) -> APIRouter:
 				},
 			)
 		return FileResponse(
-			item.staged_path,
+			item.source_path,
 			headers={"Content-Disposition": _attachment_named(item.display_name)},
 		)
 
@@ -253,6 +318,8 @@ def build_lan_router(services: AppServices) -> APIRouter:
 			outcome = services.add_transfer_text(text, origin)
 		except TransferTextError as exc:
 			raise HTTPException(status_code=400, detail=exc.code) from exc
+		except TransferUploadsDisabledError as exc:
+			raise _uploads_disabled() from exc
 		except PermissionError as exc:
 			raise HTTPException(status_code=403, detail=str(exc)) from exc
 		return {
@@ -334,6 +401,8 @@ def build_lan_router(services: AppServices) -> APIRouter:
 					results.append({"id": item.file_id, "name": item.display_name})
 			except EmptyTransferFolderError as exc:
 				raise HTTPException(status_code=400, detail=str(exc)) from exc
+			except TransferUploadsDisabledError as exc:
+				raise _uploads_disabled() from exc
 			except PermissionError as exc:
 				raise HTTPException(status_code=403, detail=str(exc)) from exc
 			finally:
@@ -363,6 +432,8 @@ def build_lan_router(services: AppServices) -> APIRouter:
 				temp_path = None
 				if item is not None:
 					results.append({"id": item.file_id, "name": item.display_name})
+			except TransferUploadsDisabledError as exc:
+				raise _uploads_disabled() from exc
 			except PermissionError as exc:
 				raise HTTPException(status_code=403, detail=str(exc)) from exc
 			finally:

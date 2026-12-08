@@ -63,7 +63,7 @@ def test_given_text_when_stage_then_added_text_item_with_preview_and_temp_remove
 	assert outcome.item.content_hash == _digest("hello")
 	assert outcome.item.text_preview == "hello"
 	assert outcome.item.text_truncated is False
-	assert fs.texts[outcome.item.staged_path] == "hello"
+	assert fs.texts[outcome.item.source_path] == "hello"
 	assert not any(path in fs.files for path in fs.temp_files_created)
 
 
@@ -76,7 +76,7 @@ def test_given_one_megabyte_text_when_stage_then_stored_whole_and_preview_trunca
 	outcome = _stage(use_case, tmp_path, text, [])
 
 	# then
-	assert fs.files[outcome.item.staged_path] == 1_000_000
+	assert fs.files[outcome.item.source_path] == 1_000_000
 	assert outcome.item.text_preview == "y" * 200
 	assert outcome.item.text_truncated is True
 
@@ -98,7 +98,7 @@ def test_given_existing_text_with_same_hash_when_stage_then_skipped_duplicate_an
 	# given
 	use_case, fs = _build()
 	existing = TransferSessionItem(
-		"old", "Message 09-00.txt", "/s/old", _digest("hello"), TransferItemKind.TEXT, TransferOrigin.PHONE
+		"old", "Message 09-00.txt", "/s/old", True, _digest("hello"), TransferItemKind.TEXT, TransferOrigin.PHONE
 	)
 
 	# when
@@ -115,7 +115,7 @@ def test_given_same_minute_name_taken_when_stage_then_suffixed_display_name(tmp_
 	# given
 	use_case, _ = _build()
 	existing = TransferSessionItem(
-		"old", "Message 15-43.txt", "/s/old", _digest("first"), TransferItemKind.TEXT, TransferOrigin.PHONE
+		"old", "Message 15-43.txt", "/s/old", True, _digest("first"), TransferItemKind.TEXT, TransferOrigin.PHONE
 	)
 
 	# when

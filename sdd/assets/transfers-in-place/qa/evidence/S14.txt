@@ -1,0 +1,22 @@
+# S14
+save folder before:
+Message 17-46 (2).txt
+Message 17-46.txt
+phone-file.txt
+tripbig.zip
+trip-photos.zip
+up1.txt
+ea2d5441df5ba95f1e52dae8a73feb51a0acb61c0aeff1d373ffabae1250e873  src/Reports/report.pdf
+2026-12-08 17:38:09.138667421 +0100
+/sdd-tip-qa/save/report.pdf","saved_name":"report.pdf","saved_path_display":"/tmp/sdd-tip-qa/save/report.pdf"} http=200
+save/report (2).pdf","saved_name":"report (2).pdf","saved_path_display":"/tmp/sdd-tip-qa/save/report (2).pdf"} http=200
+save folder after:
+-rw-r--r--  1 daniel daniel   4400000 dic  8 17:52 report (2).pdf
+-rw-r--r--  1 daniel daniel   4400000 dic  8 17:52 report.pdf
+ea2d5441df5ba95f1e52dae8a73feb51a0acb61c0aeff1d373ffabae1250e873  save/report (2).pdf
+ea2d5441df5ba95f1e52dae8a73feb51a0acb61c0aeff1d373ffabae1250e873  save/report.pdf
+2026-12-08 17:38:09.138667421 +0100
+-- save from LAN address (should be desktop-only)
+{"detail":"desktop-only"} http=403
+-- session snapshot save entries
+{"folder": "/tmp/sdd-tip-qa/save", "auto_download": true, "waiting": [], "items": {"t1272347fb10e": {"state": "saved", "bytes_done": 3, "bytes_total": 3, "failure": null, "saved": true}, "t8e14340092ab": {"state": "saved", "bytes_done": 5, "bytes_total": 5, "failure": null, "saved": true}, "tbca0a06cb1e9": {"state": "saved", "bytes_done": 3, "bytes_total": 3, "failure": null, "saved": true}, "t43d17782e848": {"state": "saved", "bytes_done": 16, "bytes_total": 16, "failure": null, "saved": true}, "tf13ca5b15a01": {"state": "saved", "bytes_done": 1624964, "bytes_total": 1624964, "failure": null,

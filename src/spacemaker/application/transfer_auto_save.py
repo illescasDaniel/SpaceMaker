@@ -23,6 +23,7 @@ from spacemaker.domain.transfer_save import (
 	TransferSaveProgress,
 	TransferSaveState,
 	is_auto_save_candidate,
+	is_inside_folder,
 )
 from spacemaker.domain.transfer_session import TransferOrigin
 from spacemaker.ports.outbound.transfer_file_copier import TransferFileCopier
@@ -54,6 +55,7 @@ class TransferAutoSave:
 		copier: TransferFileCopier,
 		folder: TransferSaveFolder,
 		name_for: Callable[[str, str], str],
+		exists: Callable[[str], bool],
 		publish: Callable[[TransferSaveProgress], None],
 		clock_ms: Callable[[], int],
 		start: Callable[[Callable[[], None]], None],
@@ -61,6 +63,7 @@ class TransferAutoSave:
 		self._copier = copier
 		self._folder = folder
 		self._name_for = name_for
+		self._exists = exists
 		self._publish = publish
 		self._clock_ms = clock_ms
 		self._start = start
@@ -165,11 +168,13 @@ class TransferAutoSave:
 	def session_started(self) -> None:
 		with self._lock:
 			self._closed = False
+			self._saved.clear()
 
 	def session_ended(self) -> None:
 		"""The transfer session ended: running saves finish, nothing new starts (S9)."""
 		with self._lock:
 			self._closed = True
+			self._saved.clear()
 			moved = list(self._queue)
 			self._queue.clear()
 			for file_id in list(self._pending) + moved:
@@ -183,10 +188,36 @@ class TransferAutoSave:
 		with self._lock:
 			return self._saved.get(file_id)
 
+	def saved_path_if_current(self, file_id: str) -> str | None:
+		"""The saved path of an item whose file is still on disk inside the current save folder, else ``None``.
+		The page's "Saved" state uses this too, so it disappears when the file is deleted or the folder changes."""
+		return self._already_saved(file_id)
+
 	# --- internals --------------------------------------------------------------
 
-	def _enqueue(self, file_id: str) -> None:
+	def _already_saved(self, file_id: str) -> str | None:
+		"""The path of an earlier save of this item that is still on disk and inside the current save folder;
+		``None`` when there is none, it was deleted or moved, or the folder changed since (S5). A stale entry is
+		dropped so a failed re-save does not report the old path."""
 		with self._lock:
+			saved = self._saved.get(file_id)
+		if saved is None:
+			return None
+		if self._exists(saved) and is_inside_folder(saved, self._folder.folder()):
+			return saved
+		with self._lock:
+			if self._saved.get(file_id) == saved:
+				del self._saved[file_id]
+		return None
+
+	def _enqueue(self, file_id: str) -> None:
+		"""Queue a save unless the item is already queued, running, or saved with its file still there."""
+		if self._already_saved(file_id) is not None:
+			return
+		with self._lock:
+			# A save may have finished since the check above (its file was just written, so no I/O is needed).
+			if file_id in self._saved:
+				return
 			if self._closed or file_id in self._queue or file_id in self._running:
 				return
 			self._pending.pop(file_id, None)

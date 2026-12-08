@@ -1,0 +1,25 @@
+# S1
+2026-12-08 17:38:09.138667421 +0100 4400000
+ea2d5441df5ba95f1e52dae8a73feb51a0acb61c0aeff1d373ffabae1250e873  src/Reports/report.pdf
+--- add
+http=200 time=0.015708s
+{"library_root":"/home/daniel/Pictures/SpaceMakerLibrary","active_module":"transfers","ui_mode":"easy","receive_files":{"phase":"idle","progress":{"completed":0,"total":0,"percent":0}},"connection_method":"wifi","transfer_mode":"copy","device_id":"","device_label":"","source_folders":[],"transfer_folders":[],"transfer_extra_paths":[],"extract":{"phase":"idle","progress":{"completed":0,"total":0,"percent":0}},"convert":{"phase":"idle","progress":{"completed":0,"total":0,"percent":0}},"usb_transfer":{"phase":"idle","progress":{"completed":0,"total":0,"percent":0}},"last_error":"","extract_stopping":false,"originals_count":0,"can_start_convert":false,"extract_controls":{"start":true,"pause":false,"resume":false,"stop":false},"convert_controls":{"start":true,"stop":false},"visualize":{"phase":"completed","status_text":"Ready: 3 files","percent":100,"enabled":true},"library_counts":{"originals":0,"processed":3,"error":0,"invalid":0},"image_import_issues":{"errors":0,"invalid":0},"video_friendly_export_available":false,"video_friendly_export_needs_cpu":false,"managed_tools":{"tools_dir":"/tmp/sdd-tip-qa/tools","all_ready":false,"downloads_pending":true,"setup_pending":false,"show_iphone_usb_hint":true,"summary_status":"missing","summary_line":"0 ready · 9 system · 1 missing","details_expanded":true,"package_manager_command":null,"install_all_command":"paru -S ffmpeg","tools":[{"tool_id":"adb","phase":"ready","resolution":"path","path":"/home/daniel/Android/Sdk/platform-tools/adb"
+--- staging
+/tmp/spacemaker-transfer-p7fg46ii
+--- session (phone view)
+{"active":true,"uploads_allowed":true,"files":[{"id":"t095db5ad9109","name":"report.pdf","kind":"file","origin":"pc","origin_label":"PC","download_name":"report.pdf","state":"ready"}]}
+--- session (loopback)
+{"active":true,"uploads_allowed":true,"files":[{"id":"t095db5ad9109","name":"report.pdf","kind":"file","origin":"pc","origin_label":"PC","download_name":"report.pdf","state":"ready","source_display":"/tmp/sdd-tip-qa/src/Reports/report.pdf"}]}
+fid=t095db5ad9109
+HTTP/1.1 200 OK
+date: Tue, 08 Dec 2026 16:39:02 GMT
+server: uvicorn
+content-disposition: attachment; filename="report.pdf"
+content-type: application/pdf
+accept-ranges: bytes
+content-length: 4400000
+last-modified: Tue, 08 Dec 2026 16:38:09 GMT
+etag: "cb321bddfbdaee15ff576252a268bbe1"
+
+ea2d5441df5ba95f1e52dae8a73feb51a0acb61c0aeff1d373ffabae1250e873  dl.pdf
+2026-12-08 17:38:09.138667421 +0100

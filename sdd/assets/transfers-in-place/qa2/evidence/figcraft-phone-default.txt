@@ -1,0 +1,32 @@
+differs: content Phone / default (6.9%), expected #ECF0F9, got #ECF2F8
+differs: content Button / Choose files or folder (41.2%), expected #3873E5, got #6CABE4
+differs: content Session files card (6.4%), expected #F7F8FA, got #F6F8FA
+differs: position Upload card (17.0%), expected #C3D4F6, got #C2DCF3, offset {'x': -4.0, 'y': 12.0}
+differs: content Temporary note (68.2%), expected #EAECEE, got #EBECEF
+differs: position Button / Send a message (18.8%), expected #EAF0FC, got #DCEBF8, offset {'x': -8.0, 'y': 11.0}
+differs: content Button / Download all (.zip) (12.0%), expected #EDF2FC, got #F1F7FC
+differs: color Label (89.9%), expected #5789E9, got #2583D7
+differs: position Lead (67.8%), expected #E0E0E2, got #E0E1E3, offset {'x': 0.0, 'y': 2.0}
+differs: color Label (86.6%), expected #D0DEF8, got #F1F7FC
+differs: color Label (87.0%), expected #D0DEF8, got #F0F6FC
+differs: color Item name (87.0%), expected #C4C6CA, got #FDFDFD
+differs: color Item name (85.6%), expected #CCCED1, got #FDFDFD
+differs: color Item name (90.1%), expected #C9CACE, got #FFFFFF
+differs: content Brand 2 (60.9%), expected #C9D9F8, got #C2DCF4
+differs: position Brand 1 (65.2%), expected #C8CACD, got #C5C8CD, offset {'x': -2.0, 'y': 0.0}
+differs: content Card label (78.1%), expected #D8DADE, got #FFFFFF
+differs: content Count (67.9%), expected #E5E7E9, got #EDEFF1
+differs: position Item / report.pdf (99.1%), expected #F8F8F9, got #F5F6F7, offset {'x': 2.0, 'y': 16.0}
+differs: position Item / vacation.zip (98.1%), expected #F7F8F8, got #F7F7F8, offset {'x': 1.0, 'y': 15.0}
+differs: color Item / holiday.jpg (97.2%), expected #F7F7F8, got #F6F6F7
+differs: content Origin (73.3%), expected #E4E6E9, got #B9BBC0
+differs: color Card label (86.0%), expected #D9DBDF, got #F1F2F4
+differs: content Origin (77.0%), expected #E5E6E9, got #C1C4C8
+differs: position Origin (71.9%), expected #E5E6E9, got #C3C6CA, offset {'x': 1.0, 'y': 16.0}
+differs: position Download button (9.0%), expected #E5E8ED, got #F7F8F9, offset {'x': -16.0, 'y': 16.0}
+differs: position Download button (8.7%), expected #E5E8ED, got #F7F8FA, offset {'x': -16.0, 'y': 16.0}
+differs: position Download button (8.7%), expected #E5E8ED, got #F7F8FA, offset {'x': -16.0, 'y': 16.0}
+differs: color Glyph (87.9%), expected #D1D5DB, got #FAFBFC
+differs: color Glyph (87.9%), expected #D1D5DB, got #FAFBFC
+differs: position Glyph (87.9%), expected #D1D5DB, got #F9FAFB, offset {'x': -16.0, 'y': 16.0}
+Phone / default vs frameB-phone-default-light.png: 15.1% changed, 31 layer(s) differ

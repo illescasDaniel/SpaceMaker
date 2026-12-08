@@ -65,7 +65,9 @@ from spacemaker.application.transfer_session import (
 	StageTransferItem,
 )
 from spacemaker.application.transfer_text import StageTextMessage
+from spacemaker.application.transfer_upload_settings import TransferUploadSettings
 from spacemaker.application.transfer_usb_files import TransferUsbFiles
+from spacemaker.application.transfer_zip import PrepareTransferZip
 from spacemaker.application.trash_gallery_items import TrashGalleryItems
 from spacemaker.bootstrap.bundled_tools import (
 	BundledTool,
@@ -98,6 +100,7 @@ from spacemaker.domain.gallery_export_job import GalleryExportJob
 from spacemaker.domain.jobs import JobPhase
 from spacemaker.domain.library import LibraryFolder
 from spacemaker.domain.transfer_session import TransferSessionItem
+from spacemaker.domain.transfer_zip import WAIT_SECONDS
 from spacemaker.ports.outbound.device_repository import DeviceRepositoryPort
 
 
@@ -220,9 +223,24 @@ class AppServices(SnapshotMixin, LanSessionMixin, JobsMixin, UsbBrowseMixin):
 			copier=ChunkedTransferFileCopier(),
 			folder=self.transfer_save_folder,
 			name_for=self._reserve_transfer_save_destination,
+			exists=self.filesystem.exists,
 			publish=self._publish_transfer_save,
 			clock_ms=lambda: int(time.monotonic() * 1000),
 			start=lambda job: threading.Thread(target=job, name="transfer-save", daemon=True).start(),
+		)
+		self.transfer_upload_settings = TransferUploadSettings(self.user_preferences)
+		# Folder zips are built one at a time on their own thread; a download that arrives early waits up to
+		# ``transfer_download_wait_seconds``.
+		self.transfer_download_wait_seconds: float = WAIT_SECONDS
+		self.prepare_transfer_zip = PrepareTransferZip(
+			writer=StoredZipArchiveWriter(),
+			disk_space=ShutilDiskSpace(),
+			filesystem=self.filesystem,
+			clock_ms=lambda: int(time.monotonic() * 1000),
+			sleep=time.sleep,
+			start=lambda job: threading.Thread(target=job, name="transfer-zip", daemon=True).start(),
+			on_state=self._on_transfer_zip_state,
+			on_progress=self._on_transfer_zip_progress,
 		)
 		self._documents_receive_root = default_documents_receive_root()
 		# Batch zips never survive an app restart (spec: gallery-batch).

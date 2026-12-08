@@ -1,0 +1,63 @@
+differs: content Transfers / zip preparing (5.4%), expected #F7F8FA, got #F5F6F8
+differs: content Item list (6.5%), expected #F9FAFC, got #F5F8FA
+differs: content Settings (12.4%), expected #EEF0F5, got #F0F1F3
+differs: content Footnote (71.2%), expected #EFF0F1, got #F6F9FB
+differs: content Lead (73.0%), expected #F0F0F2, got #FEFEFE
+differs: color Add button (99.8%), expected #3B75E5, got #DFE1E5
+differs: content QR code (17.7%), expected #EEEEF0, got #ECEDEF
+differs: content Hint (73.8%), expected #E4E6EA, got #FCFCFD
+differs: content Segmented control (21.2%), expected #E2E9F5, got #EFF2F6
+differs: color Lead title (86.8%), expected #CFD0D3, got #FFFFFF
+differs: content Folder field (8.2%), expected #F4F5F6, got #FDFDFE
+differs: content Hint (74.2%), expected #E0E2E7, got #F7F8FA
+differs: color Title (92.0%), expected #CCCED1, got #F6F7F9
+differs: content Label (74.5%), expected #D3E0F9, got #F7F8FA
+differs: content Segment / This PC and anyone with the QR (11.6%), expected #DFE8FA, got #F7F8FA
+differs: position Item / trip-photos.zip (96.1%), expected #F9FAFB, got #FAFBFC, offset {'x': -7.0, 'y': 11.0}
+differs: position Item / report.pdf (94.4%), expected #FAFBFB, got #F9FAFB, offset {'x': 11.0, 'y': 6.0}
+differs: content Caption (62.8%), expected #E4E5E8, got #E3E6EB
+differs: color Divider 2 (93.5%), expected #DDE1E8, got #E5E7EB
+differs: color Item name (88.2%), expected #CCCDD0, got #FDFDFD
+differs: color Path (82.8%), expected #D7D9DB, got #FFFFFF
+differs: color Divider 1 (89.2%), expected #DDE1E8, got #E4E6E8
+differs: color Item / vacation.zip (85.5%), expected #F8F9FC, got #EDF2F7
+differs: color Switch on (99.7%), expected #7AA1ED, got #EDEFF2
+differs: content URL (64.3%), expected #DDE0E5, got #FFFFFF
+differs: content Caption (67.6%), expected #E4E6E9, got #F9F9FB
+differs: content Progress bar (59.3%), expected #4279E6, got #90C0EB
+differs: color Item name (86.9%), expected #CCCED1, got #DEDFE3
+differs: color Label (89.5%), expected #CDD0D5, got #F7F8FA
+differs: color Item name (89.3%), expected #C9CACE, got #FDFDFD
+differs: content Label (77.3%), expected #CFD1D6, got #A9A9AA
+differs: content Prep text (77.3%), expected #E4E5E8, got #FFFFFF
+differs: color Label (90.3%), expected #C3C7CD, got #FFFFFF
+differs: color Badge text (86.1%), expected #CBD0D8, got #EFF0F1
+differs: color Label (91.7%), expected #BDC1C8, got #FFFFFF
+differs: color Breadcrumb (82.5%), expected #E5E6E9, got #A6BDD2
+differs: color Badge text (92.7%), expected #C1D0EE, got #FFFFFF
+differs: color Badge text (92.7%), expected #C1D0EE, got #F5F7F9
+differs: color Label (90.2%), expected #D9DBE0, got #F4F4F5
+differs: content Progress track (18.9%), expected #D4DFF3, got #D8E7F4
+differs: color Progress bar (100.0%), expected #467CE6, got #D3D7DD
+differs: content Prep text (70.6%), expected #E8E9EB, got #FFFFFF
+differs: content Label (73.4%), expected #CDD1D9, got #F7F8FA
+differs: content Button / Choose folder… (7.9%), expected #DDE0E6, got #FFFFFF
+differs: content Button / Open folder (8.3%), expected #DCE0E5, got #FFFFFF
+differs: content Origin (66.8%), expected #E4E6E9, got #BABCC1
+differs: content Button / Copy (8.9%), expected #E1E4E9, got #FFFFFF
+differs: color Label (90.4%), expected #BEC1C8, got #FFFFFF
+differs: content Origin (69.6%), expected #E5E6E9, got #F7F8FA
+differs: content Origin (67.1%), expected #E5E6E9, got #BBBEC2
+differs: content Label (68.7%), expected #4D81E8, got #C3C6CB
+differs: color QR label (81.0%), expected #CED1D6, got #E6E7E8
+differs: content Prep row (40.9%), expected #D5DFF3, got #E6F0FA
+differs: content Badge / Not downloaded (5.5%), expected #DADEE5, got #F3F3F4
+differs: content Download button (disabled) (10.3%), expected #E7EAEF, got #FDFDFD
+differs: content Download button (10.3%), expected #E5E8ED, got #FDFDFE
+differs: content Download button (disabled) (9.5%), expected #E7EAEF, got #F9FAFB
+differs: content Knob (24.6%), expected #DAE5FA, got #EFF0F3
+differs: color Glyph (86.4%), expected #D1D5DB, got #FCFCFD
+differs: content Glyph (75.8%), expected #D9DDE3, got #FCFDFD
+differs: content Prep row (15.5%), expected #E7EBF3, got #EBF3FA
+differs: content Glyph (65.2%), expected #D9DDE3, got #F7F8FA
+Transfers / zip preparing vs frameA-transfers-zip-preparing-light.png: 11.4% changed, 62 layer(s) differ

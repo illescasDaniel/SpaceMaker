@@ -1,0 +1,1 @@
+97f3f295473b08a8e69368412749de0ed3406da310691167ffd8717a13adac7f  /home/daniel/.local/share/spacemaker/preferences.json

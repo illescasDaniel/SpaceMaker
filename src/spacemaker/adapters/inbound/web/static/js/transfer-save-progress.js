@@ -13,6 +13,15 @@ export function saveRowKind(save) {
 	}
 	return "download";
 }
+export function saveBadgeFor(itemKind, rowState, kind) {
+	if (itemKind === "text" || rowState !== "ready") {
+		return null;
+	}
+	if (kind === "saved") {
+		return "Saved";
+	}
+	return kind === "download" ? "Not downloaded" : null;
+}
 /** Whole percent of the copy done; a queued item shows 0%. */
 export function progressPercent(save) {
 	if (save.state === "queued" || save.bytes_total <= 0) {

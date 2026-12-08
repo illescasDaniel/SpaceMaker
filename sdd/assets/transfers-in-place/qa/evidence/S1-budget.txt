@@ -1,0 +1,8 @@
+# S1/S3 budget: add 10,000-file folder
+add k10 http=200 time=0.270558s
+-- sparse 1GB file add (S1 budget)
+add sparse1G http=200 time=0.032890s
+add 4.4MB file http=200 time=0.036280s
+add 4.4MB file http=200 time=0.031463s
+add 4.4MB file http=200 time=0.033019s
+14

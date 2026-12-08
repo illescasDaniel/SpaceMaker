@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 
@@ -16,7 +17,13 @@ from spacemaker.domain.connection import ConnectionMethod
 from spacemaker.domain.gallery_batch import VideoExportEncoder
 from spacemaker.domain.jobs import JobPhase
 from spacemaker.domain.library import LibraryFolder
-from spacemaker.domain.transfer_session import TransferItemKind, TransferOrigin, TransferSessionItem
+from spacemaker.domain.transfer_session import (
+	TransferItemKind,
+	TransferOrigin,
+	TransferSessionItem,
+	effective_transfer_state,
+)
+from spacemaker.domain.transfer_zip import TransferFailure, TransferItemState
 from spacemaker.domain.usb_file_transfer import (
 	can_start_usb_file_transfer,
 	shows_iphone_limit_banner,
@@ -84,6 +91,7 @@ class SnapshotMixin:
 		base["file_share"] = self._file_share_snapshot()
 		base["transfers_session"] = self._transfers_snapshot()
 		base["transfer_save"] = self._transfer_save_snapshot()
+		base["transfer_upload_policy"] = self.transfer_upload_policy().value
 		base["documents_receive_root"] = self._documents_receive_root
 		base["documents_receive_root_display"] = display_user_path(
 			self._documents_receive_root,
@@ -209,11 +217,20 @@ class SnapshotMixin:
 			"page_url": page_url,
 			"qr_url": f"/api/transfer/qr.svg?t={token}",
 			"item_count": len(items),
-			"items": [self._transfer_item_row(item) for item in items],
+			"uploads_allowed": self.transfer_upload_policy().allows(TransferOrigin.PHONE),
+			"items": [self._transfer_item_row(item, include_source=True) for item in items],
 		}
 
-	def _transfer_item_row(self: AppServices, item: TransferSessionItem) -> dict[str, object]:
+	def _transfer_item_row(
+		self: AppServices, item: TransferSessionItem, *, include_source: bool = False
+	) -> dict[str, object]:
+		"""One list row. ``state`` is computed now (a missing file reads as ``unavailable``). ``source_display``
+		(the PC's folder names), ``failure_detail``, ``file_count`` and ``total_bytes`` are only for loopback
+		callers (``include_source``)."""
 		origin_label = "PC" if item.origin is TransferOrigin.PC else "Phone"
+		state = effective_transfer_state(
+			item, item.state is TransferItemState.PREPARING or Path(item.source_path).is_file()
+		)
 		row: dict[str, object] = {
 			"id": item.file_id,
 			"name": item.display_name,
@@ -221,8 +238,46 @@ class SnapshotMixin:
 			"origin": item.origin.value,
 			"origin_label": origin_label,
 			"download_name": item.display_name,
+			"state": state.value,
 		}
+		if state is TransferItemState.PREPARING:
+			progress = self.prepare_transfer_zip.progress_of(item.file_id)
+			row["progress"] = {"done": progress.done, "total": progress.total} if progress else {"done": 0, "total": 0}
+		failure = item.failure if state is TransferItemState.FAILED else None
+		if state is TransferItemState.UNAVAILABLE:
+			failure = TransferFailure.SOURCE_MISSING
+		if failure is not None:
+			row["failure"] = failure.value
+			if include_source:
+				# The reason ("needs about 4.1 GB", "a file could not be read") is for the PC; a phone shows
+				# "Could not be prepared" from ``state`` and ``failure``.
+				detail = _failure_detail(failure, self.prepare_transfer_zip.needed_bytes_of(item.file_id))
+				if detail:
+					row["failure_detail"] = detail
+		if include_source and item.origin is TransferOrigin.PC and (not item.owned or item.folder_path is not None):
+			# Only a file or folder the PC shares in place has a PC path; a message or a copy sits in staging.
+			row["source_display"] = display_user_path(item.folder_path or item.source_path, trailing_slash=False)
+			if (
+				item.kind is TransferItemKind.FOLDER_ZIP
+				and item.file_count is not None
+				and item.total_bytes is not None
+			):
+				row["file_count"] = item.file_count
+				row["total_bytes"] = item.total_bytes
 		if item.kind is TransferItemKind.TEXT:
 			row["preview"] = item.text_preview or ""
 			row["truncated"] = item.text_truncated
 		return row
+
+
+def _failure_detail(failure: TransferFailure, needed_bytes: int | None) -> str:
+	"""Short reason the UI shows as-is under "Could not prepare zip"; empty when nothing useful to add."""
+	if failure is TransferFailure.NO_SPACE:
+		if needed_bytes is None:
+			return "Not enough free disk space for the zip"
+		gigabytes = needed_bytes / 1024**3
+		size = f"{gigabytes:.1f} GB" if gigabytes >= 1 else f"{max(1, round(needed_bytes / 1024**2))} MB"
+		return f"Not enough free disk space for the zip (needs about {size})"
+	if failure is TransferFailure.ZIP_FAILED:
+		return "A file in the folder could not be read"
+	return ""

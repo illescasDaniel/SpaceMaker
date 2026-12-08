@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { draftProblem, MessageSendError, type MessageSendResult, openMessageDialog } from "../src/transfer-message.ts";
+import {
+	draftProblem,
+	MessageSendError,
+	type MessageSendResult,
+	openMessageDialog,
+	sendErrorFor,
+} from "../src/transfer-message.ts";
 
 const ADDED: MessageSendResult = { status: "added", id: "i1", name: "Message.txt" };
 
@@ -150,6 +156,33 @@ describe("message dialog", () => {
 		// then
 		expect(dialog()).toBeNull();
 		expect(onClosed).toHaveBeenCalledWith("The transfer session ended.");
+	});
+
+	it("given the PC turned uploads off when sent then the dialog closes and onUploadsDisabled is called", async () => {
+		// given
+		const onClosed = vi.fn();
+		const onUploadsDisabled = vi.fn();
+		openMessageDialog({
+			send: async () => {
+				throw sendErrorFor(403, "uploads_disabled");
+			},
+			onClosed,
+			onUploadsDisabled,
+		});
+		box().value = "late";
+		// when
+		button("Send").click();
+		await flush();
+		// then
+		expect(dialog()).toBeNull();
+		expect(onUploadsDisabled).toHaveBeenCalledOnce();
+		expect(onClosed).not.toHaveBeenCalled();
+	});
+
+	it("given a 403 uploads_disabled when mapping then it is its own kind, not session ended", () => {
+		// then
+		expect(sendErrorFor(403, "uploads_disabled").kind).toBe("uploads_disabled");
+		expect(sendErrorFor(403, "transfer session ended").kind).toBe("ended");
 	});
 
 	it("given Escape or Cancel when used then the dialog closes without sending", () => {

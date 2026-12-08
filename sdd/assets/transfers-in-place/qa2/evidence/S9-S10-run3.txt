@@ -1,0 +1,27 @@
+start [{"n":"report.pdf","s":"ready"},{"n":"photos-2024.zip","s":"failed","fail":"zip_failed","fd":"A file in the folder could not be read"},{"n":"holiday.jpg","s":"ready"}]
+S9 desk:  | Download all | report.pdf | from PC | File moved or deleted | Was ~/Documents/Reports/report.pdf. Phones cannot download it. | Remove | photos-2024.zip | from PC | Could not prepare zip | A file in the folder could not be read | Try again | Remove | holiday.jpg | from Phone | Saved | 3 items in session | Files you add from this PC are shared from where they are on this PC: nothing is copied, and ending the session never changes them. Folders are zipped once, when you add them.
+S9 phone:  | report.pdf | from PC | No longer available on the PC | photos-2024.zip | from PC | Could not be prepared | holiday.jpg | from Phone | Download all (.zip)
+S9 phone download 410 {"detail":"unavailable"}
+S9 loopback download 410 {"detail":"unavailable"}
+S9 desk buttons: Home | Gallery | Settings | Home | Copy | Use default | Only this PC | This PC and anyone with the QR | +
+Add
+▾ | Download all | Remove | Try again | Remove | Download
+S9 phone buttons: Choose files or folder | Send a message
+S9 restored desk:  | Download all | report.pdf | from PC | Not downloaded | Shared from ~/Documents/Reports/report.pdf | photos-2024.zip | from PC | Could not prepare zip | A file in the folder could not be read | Try 
+S9 restored phone:  | report.pdf | from PC | photos-2024.zip | from PC | Could not be prepared | holiday.jpg | from Phone | Download all (.zip)
+S9 restored download 200 4172751
+remove ready item 409 {"detail":"only a broken row can be removed"}
+retry non-failed 409 {"detail":"only a failed zip can be tried again"}
+remove unknown 404 retry unknown 404
+remove from phone (non-loopback) 403
+remove buttons 2
+after Remove: [["photos-2024.zip","failed"],["holiday.jpg","ready"]]
+original still at mv: true 6ac9df3cdf494c07
+S10 row {"id":"t86099eed8d7b","name":"photos-2024.zip","kind":"folder_zip","origin":"pc","origin_label":"PC","download_name":"photos-2024.zip","state":"failed","failure":"zip_failed","failure_detail":"A file in the folder could not be read","source_display":"~/Pictures/photos-2024","file_count":2,"total_bytes":600000}
+S10 retry (still locked) 200
+S10 after retry: {"id":"t86099eed8d7b","name":"photos-2024.zip","kind":"folder_zip","origin":"pc","origin_label":"PC","download_name":"photos-2024.zip","state":"failed","failure":"zip_failed","failure_detail":"A file in the folder could not be read","source_display":"~/Pictures/photos-2024","file_count":2,"total_bytes":600000}
+S10 phone download failed zip 410 {"detail":"unavailable"}
+S10 phone-visible row {"id":"t86099eed8d7b","name":"photos-2024.zip","kind":"folder_zip","origin":"pc","origin_label":"PC","download_name":"photos-2024.zip","state":"failed","failure":"zip_failed"}
+try again buttons 1
+S10 after unlock+Try again: [["photos-2024.zip","ready",null],["holiday.jpg","ready",null]]
+

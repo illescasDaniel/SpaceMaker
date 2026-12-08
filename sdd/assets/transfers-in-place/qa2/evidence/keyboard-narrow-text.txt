@@ -1,0 +1,52 @@
+== text routes with token
+S6 text from phone: 200 {"status":"added","id":"t25601f833dc1","name":"Message 18-56.txt"}
+S5 text while pc_only: 403 {"detail":"uploads_disabled"}
+items 4
+page after reload shows: SpaceMaker | Home | Gallery | Settings | Home | / | Transfers | Transfers | Scan with a phone on the same Wi‑Fi |  | Everyone in the session
+== keyboard (desktop)
+ Tab 1 input "Transfers page URL" outline=solid 2px boxShadow=no
+ Tab 2 button "Copy URL" outline=solid 2px boxShadow=no
+ Tab 3 input[switch] "on" outline=solid 2px boxShadow=no
+ Tab 4 input "/tmp/sdd-tip-qa2/save" outline=auto 1px boxShadow=no
+ Tab 5 button "Use default" outline=auto 1px boxShadow=no
+ Tab 6 button "Only this PC" outline=auto 1px boxShadow=no
+ Tab 7 button "This PC and anyone with the QR" outline=auto 1px boxShadow=no
+ Tab 8 button "+ Add ▾" outline=solid 2px boxShadow=no
+ Tab 9 body
+ Tab 10 button "Home" outline=auto 1px boxShadow=no
+ Tab 11 button "Gallery" outline=auto 1px boxShadow=no
+ Tab 12 button "Settings" outline=auto 1px boxShadow=no
+ Tab 13 button "Home" outline=auto 1px boxShadow=no
+ Tab 14 input "Transfers page URL" outline=solid 2px boxShadow=no
+ Tab 15 button "Copy URL" outline=solid 2px boxShadow=no
+ Tab 16 input[switch] "on" outline=solid 2px boxShadow=no
+switch count 1
+switch aria-checked before/after Space: null null
+after 2nd Space: null
+policy after Enter on Only this PC: false
+Tab from Only this PC -> button "This PC and anyone with the QR" outline=auto 1px boxShadow=no
+policy after Space on This PC and anyone: false
+segment aria: [["Only this PC","false",null,null,"group"],["This PC and ","true",null,null,"group"]]
+Copy label after Enter: Copied | clipboard: http://192.168.1.100:55477/transfer?t=Uek4Z1BTLcq16xSFiSrEJLuMPootx6xV
+Add menu open: aria-expanded true | focus now button "+ Add ▾" outline=solid 2px boxShadow=no | menu items: ["Files\nPick one or more files","Folder\nPick a folder (sent as a zip)","Message\nWrite a short text to share"]
+ ArrowDown -> button "+ Add ▾" outline=solid 2px boxShadow=no
+ Tab -> button "Files Pick one or more files" outline=none 3px boxShadow=no
+after Escape: expanded false focus body
+== narrow 360
+desk 360 overflow: {"docSW":345,"cw":360,"mainSW":330,"mainCW":330}
+phone 360 overflow: {"sw":345,"cw":360}
+phone keyboard Tab order:
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.logo')
+
+    at /tmp/sdd-tip-qa2/pw/fg.mjs:52:27 {
+  log: [ "  - waiting for locator('.logo')" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.15.0

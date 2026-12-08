@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
+from spacemaker.adapters.outbound.filesystem.local import LocalFileSystem
 from spacemaker.application.transfer_save_folder import TransferSaveFolder
 from spacemaker.domain.transfer_save import OpenFailedError, TransferSaveFolderMissingError
 
@@ -32,6 +35,9 @@ class FakeFileSystem:
 		self.existing = existing
 
 	def exists(self, path: str) -> bool:
+		return path in self.existing
+
+	def directory_exists(self, path: str) -> bool:
 		return path in self.existing
 
 
@@ -143,3 +149,47 @@ def test_given_moved_file_when_open_saved_then_open_failed(  # S8 / F3
 	# when / then
 	with pytest.raises(OpenFailedError):
 		folder.open_saved_file(saved)
+
+
+def _real_folder(prefs: InMemoryPreferences, opener: FakeOpener) -> TransferSaveFolder:
+	return TransferSaveFolder(
+		preferences=prefs,
+		default_root=lambda: DEFAULT_ROOT,
+		filesystem=LocalFileSystem(),
+		opener=opener,
+	)
+
+
+def test_given_existing_directory_on_real_filesystem_when_open_folder_then_opener_called(tmp_path: Path) -> None:  # S13
+	# given
+	prefs = InMemoryPreferences()
+	prefs.save_folder = str(tmp_path)
+	opener = FakeOpener()
+	# when
+	_real_folder(prefs, opener).open_folder()
+	# then
+	assert opener.opened_folders == [str(tmp_path)]
+
+
+def test_given_missing_directory_on_real_filesystem_when_open_folder_then_f8(tmp_path: Path) -> None:  # F8
+	# given
+	prefs = InMemoryPreferences()
+	prefs.save_folder = str(tmp_path / "gone")
+	opener = FakeOpener()
+	# when / then
+	with pytest.raises(TransferSaveFolderMissingError):
+		_real_folder(prefs, opener).open_folder()
+	assert opener.opened_folders == []
+
+
+def test_given_save_folder_is_a_file_on_real_filesystem_when_open_folder_then_f8(tmp_path: Path) -> None:  # F8
+	# given
+	a_file = tmp_path / "not-a-folder.txt"
+	a_file.write_text("x", encoding="utf-8")
+	prefs = InMemoryPreferences()
+	prefs.save_folder = str(a_file)
+	opener = FakeOpener()
+	# when / then
+	with pytest.raises(TransferSaveFolderMissingError):
+		_real_folder(prefs, opener).open_folder()
+	assert opener.opened_folders == []

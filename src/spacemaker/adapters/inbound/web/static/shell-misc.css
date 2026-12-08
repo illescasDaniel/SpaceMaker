@@ -73,8 +73,240 @@
 			border-bottom: 1px solid var(--border);
 		}
 
+		/* Transfers screen, drawn like the frames `Transfers / *` of SDD-003: one card with a header, a settings card, Add and the list. */
+		#view-transfers {
+			--transfer-ok-fg: #1b6b3a;
+			--transfer-ok-bg: #e3f5e8;
+			--transfer-ok-border: #bfe3cb;
+			--transfer-bad-fg: #b42318;
+			--transfer-bad-bg: #fdecea;
+		}
+
+		@media (prefers-color-scheme: dark) {
+			#view-transfers {
+				--transfer-ok-fg: var(--success);
+				--transfer-ok-bg: color-mix(in srgb, var(--success) 16%, var(--surface));
+				--transfer-ok-border: color-mix(in srgb, var(--success) 40%, var(--surface));
+				--transfer-bad-fg: #ff8787;
+				--transfer-bad-bg: color-mix(in srgb, var(--error) 16%, var(--surface));
+			}
+		}
+
+		#view-transfers.screen {
+			max-width: 880px;
+			margin: 1rem auto;
+			padding: clamp(1rem, 4vw, 29px);
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 16px;
+		}
+
+		#view-transfers .module-breadcrumbs {
+			max-width: none;
+			margin: 0 0 16px;
+			padding: 0;
+			font-size: 13px;
+			color: var(--muted);
+		}
+
+		#view-transfers .breadcrumb-home {
+			color: var(--muted);
+			text-decoration: none;
+			font-weight: 400;
+		}
+
+		#view-transfers .breadcrumb-home:hover {
+			text-decoration: underline;
+		}
+
+		#view-transfers .breadcrumb-current {
+			font-size: inherit;
+			font-weight: 400;
+			color: var(--muted);
+		}
+
+		.transfer-title {
+			margin: 0 0 16px;
+			font-size: 24px;
+			font-weight: 600;
+			line-height: 1.2;
+		}
+
+		.transfer-header {
+			display: flex;
+			align-items: center;
+			gap: 16px;
+			margin: 0 0 16px;
+		}
+
+		.transfer-qr {
+			flex: 0 0 133px;
+			box-sizing: border-box;
+			width: 133px;
+			height: 133px;
+			display: grid;
+			place-items: center;
+			padding: 6px;
+			background: #fff;
+			border: 1px solid var(--text);
+			border-radius: 8px;
+		}
+
+		.transfer-qr img {
+			width: 100%;
+			height: 100%;
+			display: block;
+		}
+
+		.transfer-qr .folder-hint {
+			margin: 0;
+			font-size: 0.7rem;
+			text-align: center;
+			color: #5c6b82;
+		}
+
+		.transfer-header-text {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.transfer-lead-row {
+			position: relative;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			margin: 0 0 8px;
+		}
+
+		.transfer-lead-title {
+			margin: 0;
+			font-size: 16px;
+			font-weight: 600;
+			line-height: 1.2;
+		}
+
+		/* Modifiers on the shared .info-btn / .info-panel (shell-forms.css, shell-components.css). */
+		.info-btn.transfer-info-btn {
+			flex: 0 0 22px;
+			box-sizing: border-box;
+			width: 22px;
+			height: 22px;
+			padding: 0;
+			font-size: 13px;
+			font-weight: 600;
+			color: var(--muted);
+			background: transparent;
+			border: 1px solid var(--muted);
+		}
+
+		.info-btn.transfer-info-btn[aria-expanded="true"] {
+			color: var(--text);
+			background: var(--surface2);
+			border: 1.5px solid var(--text);
+		}
+
+		.info-panel.transfer-info-panel {
+			position: absolute;
+			z-index: 20;
+			top: calc(100% + 4px);
+			left: 0;
+			box-sizing: border-box;
+			width: min(440px, calc(100vw - 2rem));
+			margin: 0;
+			padding: 12px 14px;
+			font-size: 13px;
+			line-height: 1.4;
+			color: var(--text);
+			background: var(--surface);
+			box-shadow: 0 6px 16px rgba(27, 34, 48, 0.15);
+		}
+
+		.transfer-header-text .url-field {
+			margin: 0;
+			gap: 8px;
+			align-items: center;
+		}
+
+		.transfer-header-text .url-field input {
+			flex: 0 1 237px;
+			height: 33px;
+			box-sizing: border-box;
+			padding: 0 13px;
+			font-size: 12px;
+			color: var(--muted);
+			background: var(--bg);
+			text-overflow: ellipsis;
+		}
+
+		.transfer-header-text .url-field .url-copy {
+			height: 34px;
+			min-width: 68px;
+			padding: 0 17px;
+			font-size: 13px;
+			font-weight: 600;
+			background: var(--surface2);
+		}
+
+		.transfer-header-text .url-field .url-copy.copied .copy-label {
+			display: none;
+		}
+
+		#view-transfers .share-picker {
+			max-width: none;
+			margin: 0;
+			padding: 0;
+		}
+
 		.transfer-session {
-			padding-bottom: 2rem;
+			padding-bottom: 0;
+		}
+
+		/* Add row: the blue "+ Add ▾" button, Download all on the right. */
+		#view-transfers .share-picker-actions {
+			justify-content: space-between;
+			align-items: center;
+			margin: 0 0 16px;
+		}
+
+		#view-transfers .add-menu-wrap {
+			flex: 0 0 auto;
+		}
+
+		#view-transfers .btn-add-more {
+			width: auto;
+			height: 33px;
+			padding: 0 16px;
+			gap: 8px;
+			border: none;
+			background: var(--accent-dim);
+			color: #fff;
+			font-size: 14px;
+		}
+
+		#view-transfers .btn-add-more:hover:not(:disabled) {
+			background: var(--accent);
+		}
+
+		#view-transfers .btn-add-more .add-more-plus {
+			width: auto;
+			height: auto;
+			background: none;
+			font-size: 14px;
+		}
+
+		#view-transfers .btn-add-more .add-more-caret {
+			font-size: 10px;
+		}
+
+		#view-transfers .add-menu {
+			right: auto;
+			min-width: 18rem;
+		}
+
+		#btn-transfer-download-all {
+			height: 34px;
+			padding: 0 16px;
+			font-size: 13px;
 		}
 
 		.transfer-item-list {
@@ -82,20 +314,24 @@
 			margin: 0;
 			padding: 0;
 			border: 1px solid var(--border);
-			border-radius: var(--radius);
+			border-radius: 8px;
 			background: var(--surface);
 			overflow: hidden;
 		}
 
+		.transfer-item-list:empty {
+			display: none;
+		}
+
 		.transfer-item {
 			display: flex;
-			align-items: center;
+			align-items: flex-start;
 			justify-content: space-between;
-			gap: 0.75rem;
+			gap: 12px;
 			flex-wrap: wrap;
-			padding: 0.65rem 0.85rem;
+			padding: 16px;
 			border-bottom: 1px solid var(--border);
-			font-size: 0.9rem;
+			font-size: 14px;
 		}
 
 		.transfer-item:last-child {
@@ -105,41 +341,56 @@
 		.transfer-item-meta {
 			display: flex;
 			flex-direction: column;
-			gap: 0.15rem;
+			gap: 4px;
 			min-width: 0;
 			flex: 1;
 		}
 
 		.transfer-item-name {
+			font-size: 16px;
 			font-weight: 600;
+			line-height: 1.2;
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
 
 		.transfer-item-from {
-			font-size: 0.75rem;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			font-size: 13px;
+			line-height: 1.25;
 			color: var(--muted);
 		}
 
+		/* Row buttons: 34 px tall, top right of the row. */
 		.transfer-dl,
 		.transfer-item .transfer-copy,
 		.transfer-item .transfer-show-full {
 			margin-top: 0;
 			flex-shrink: 0;
-			padding: 0.35rem 0.65rem;
-			font-size: 0.82rem;
+			height: 34px;
+			padding: 0 12px;
+			font-size: 13px;
 		}
 
-		/* Icon-only row buttons: same square size, the glyph carries the meaning (label in aria-label and title). */
+		/* Icon-only row buttons: the same 34 px square, the glyph carries the meaning (label in aria-label and title). */
 		.transfer-item .icon-btn {
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			width: 2.1rem;
-			height: 2.1rem;
+			width: 34px;
+			height: 34px;
 			padding: 0;
-			font-size: 0.95rem;
+			font-size: 14px;
+		}
+
+		/* An item saved to the save folder: a green "Open" pill (the eye button of SDD-002). */
+		.transfer-item .transfer-open {
+			background: var(--transfer-ok-bg);
+			border: 1px solid var(--transfer-ok-border);
+			color: var(--transfer-ok-fg);
 		}
 
 		/* Copy notice: one reserved line under the name, so showing "Copied." never grows the row. */
@@ -195,51 +446,212 @@
 			color: var(--danger, #b91c1c);
 		}
 
-		/* Save settings above the Add button. */
+		/* Settings card above the Add button: Auto-download, Save folder, Who can upload. */
 		.transfer-save-settings {
-			margin: 0 0 0.85rem;
+			margin: 0 0 16px;
+			padding: 17px;
+			background: var(--bg);
+			border: 1px solid var(--border);
+			border-radius: 8px;
 		}
 
 		.transfer-save-settings[hidden] {
 			display: none;
 		}
 
-		.transfer-save-auto-row {
+		.transfer-setting-row {
 			display: flex;
 			align-items: center;
 			flex-wrap: wrap;
-			gap: 0.5rem;
-			margin: 0 0 0.85rem;
-			font-size: 0.92rem;
-			cursor: pointer;
+			gap: 8px 12px;
 		}
 
-		.transfer-save-auto-row input[type="checkbox"] {
-			width: 1.05rem;
-			height: 1.05rem;
-			accent-color: var(--accent);
-			flex-shrink: 0;
+		.transfer-setting-row + .transfer-setting-row {
+			margin-top: 12px;
+			padding-top: 12px;
+			border-top: 1px solid var(--border);
 		}
 
-		.transfer-save-auto-row .hint {
-			font-size: 0.8rem;
+		.transfer-setting-label,
+		.transfer-policy-label {
+			flex: 0 0 130px;
+			font-size: 14px;
+			font-weight: 600;
+		}
+
+		.transfer-setting-hint,
+		.transfer-policy-hint {
+			flex: 1 1 12rem;
+			font-size: 13px;
 			color: var(--muted);
 		}
 
-		.transfer-save-folder-label {
+		/* One line beside the control (the copy is short); the row wraps it below when there is no room. */
+		.transfer-policy-hint {
+			flex: 1 1 auto;
+			white-space: nowrap;
+		}
+
+		.transfer-switch {
+			appearance: none;
+			position: relative;
+			flex: 0 0 44px;
+			width: 44px;
+			height: 24px;
 			margin: 0;
+			border-radius: 12px;
+			background: var(--disabled);
+			cursor: pointer;
+			transition: background-color var(--dur-fast) var(--ease-standard);
 		}
 
-		.transfer-save-settings .label-row {
-			margin-bottom: 0.35rem;
+		.transfer-switch::before {
+			content: "";
+			position: absolute;
+			top: 3px;
+			left: 3px;
+			width: 18px;
+			height: 18px;
+			border-radius: 50%;
+			background: #fff;
+			transition: transform var(--dur-fast) var(--ease-standard);
 		}
 
-		.transfer-save-settings .library-row {
-			flex-wrap: wrap;
+		.transfer-switch:checked {
+			background: var(--accent-dim);
 		}
 
-		.transfer-save-settings .library-row .field {
+		.transfer-switch:checked::before {
+			transform: translateX(20px);
+		}
+
+		.transfer-switch:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: 2px;
+		}
+
+		.transfer-folder-field {
 			flex: 1 1 14rem;
+			width: auto;
+			height: 34px;
+			box-sizing: border-box;
+			padding: 0 13px;
+			background: var(--surface);
+			border-style: solid;
+			font-size: 13px;
+		}
+
+		.transfer-setting-row .btn {
+			margin-top: 0;
+			height: 34px;
+			padding: 0 16px;
+			font-size: 13px;
+		}
+
+		/* Who can upload (SDD-003): label, two-option segmented control, one-line hint. */
+		.transfer-policy-options {
+			display: inline-flex;
+			gap: 4px;
+			padding: 4px;
+			border: 1px solid var(--border);
+			border-radius: 8px;
+			background: var(--surface2);
+		}
+
+		.transfer-policy-option {
+			font: inherit;
+			font-size: 13px;
+			font-weight: 600;
+			height: 34px;
+			padding: 0 12px;
+			border: 1px solid transparent;
+			border-radius: 8px;
+			background: transparent;
+			color: var(--muted);
+			cursor: pointer;
+		}
+
+		.transfer-policy-option[aria-pressed="true"] {
+			background: var(--surface);
+			border-color: var(--accent-dim);
+			color: var(--accent-dim);
+		}
+
+		/* State pills and captions of a Transfers row. */
+		.transfer-badge {
+			display: inline-block;
+			padding: 4px 8px;
+			border-radius: 8px;
+			font-size: 12px;
+			font-weight: 600;
+			line-height: 15px;
+			color: var(--muted);
+			background: var(--surface2);
+		}
+
+		.transfer-badge-preparing {
+			color: var(--accent-dim);
+			background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+		}
+
+		.transfer-badge-saved {
+			color: var(--transfer-ok-fg);
+			background: var(--transfer-ok-bg);
+		}
+
+		.transfer-badge-failed,
+		.transfer-badge-unavailable {
+			color: var(--transfer-bad-fg);
+			background: var(--transfer-bad-bg);
+		}
+
+		.transfer-item-detail {
+			font-size: 12px;
+			line-height: 1.25;
+			color: var(--muted);
+			overflow-wrap: anywhere;
+		}
+
+		.transfer-item-broken .transfer-item-name {
+			color: var(--muted);
+		}
+
+		.transfer-item .transfer-row-action {
+			margin-top: 0;
+			flex-shrink: 0;
+			height: 34px;
+			padding: 0 16px;
+			font-size: 13px;
+		}
+
+		.transfer-item .transfer-dl:disabled {
+			opacity: 0.45;
+			cursor: not-allowed;
+		}
+
+		/* Zip progress sits under the caption: a 300 px bar, then the percentage and file count. */
+		.transfer-zip-progress {
+			flex-basis: auto;
+			margin-top: 4px;
+			gap: 8px;
+			font-size: 12px;
+		}
+
+		.transfer-zip-progress .transfer-save-bar {
+			flex: 0 1 300px;
+			height: 8px;
+			background: var(--surface2);
+		}
+
+		.transfer-zip-progress .transfer-save-percent {
+			min-width: 0;
+			text-align: left;
+		}
+
+		.transfer-in-place-note {
+			margin: 16px 0 0;
+			font-size: 12px;
+			color: var(--muted);
 		}
 
 		/* Switch-on dialog: waiting items. */

@@ -1,8 +1,7 @@
 import { ApiError, apiSend } from "./api.js";
 import { errorMessage } from "./dom.js";
-import { bindInfoPanels } from "./info-panels.js";
 
-/** The block above the Add button: Auto-download switch, Save folder field (Browse…, Open folder, Use default) and its info panel. */
+/** The settings card above the Add button (frames `Transfers / *`): Auto-download switch, Save folder row (Choose folder…, Open folder, Use default once it differs from the default) and Who can upload. */
 let mounted = false;
 let turnedOnPending = false;
 function byId(id) {
@@ -95,25 +94,19 @@ export function mountTransferSaveSettings() {
 	}
 	mounted = true;
 	root.innerHTML = `
-		<label class="transfer-save-auto-row" for="transfer-save-auto">
-			<input type="checkbox" role="switch" id="transfer-save-auto" />
-			<span class="transfer-save-auto-text">Auto-download</span>
-			<span class="hint">Save items sent by other devices</span>
-		</label>
-		<div class="label-row">
-			<label class="label transfer-save-folder-label" for="transfer-save-folder-text">Save folder</label>
-			<button type="button" class="info-btn" id="btn-transfer-save-info" title="Where files are saved" aria-expanded="false" aria-controls="transfer-save-info-panel">i</button>
-		</div>
-		<div class="library-row">
-			<input class="field" type="text" readonly id="transfer-save-folder-text" aria-label="Save folder" />
-			<button type="button" class="btn btn-secondary" id="btn-transfer-save-choose">Browse…</button>
-			<button type="button" class="btn btn-secondary" id="btn-transfer-save-open">Open folder</button>
-			<button type="button" class="btn btn-ghost" id="btn-transfer-save-default">Use default</button>
-		</div>
-		<div class="info-panel" id="transfer-save-info-panel" aria-hidden="true">
-			<p>Items from other devices are saved here automatically when Auto-download is on, and so are files you download from this screen. The default folder is <code>~/Documents/SpaceMaker/</code>. <strong>Browse…</strong> picks another folder (desktop app only); <strong>Use default</strong> goes back to the default.</p>
-		</div>`;
-	bindInfoPanels(document);
+			<div class="transfer-setting-row">
+				<span class="transfer-setting-label" id="transfer-save-auto-label">Auto-download</span>
+				<input type="checkbox" role="switch" class="transfer-switch" id="transfer-save-auto" aria-labelledby="transfer-save-auto-label" />
+				<label class="transfer-setting-hint" for="transfer-save-auto">New items from other devices are saved to the save folder automatically.</label>
+			</div>
+			<div class="transfer-setting-row">
+				<label class="transfer-setting-label" for="transfer-save-folder-text">Save folder</label>
+				<input class="field transfer-folder-field" type="text" readonly id="transfer-save-folder-text" />
+				<button type="button" class="btn btn-secondary" id="btn-transfer-save-choose">Choose folder…</button>
+				<button type="button" class="btn btn-secondary" id="btn-transfer-save-open">Open folder</button>
+				<button type="button" class="btn btn-ghost" id="btn-transfer-save-default" hidden>Use default</button>
+			</div>
+			<div class="transfer-setting-row transfer-policy-row" id="transfer-upload-policy"></div>`;
 	const auto = byId("transfer-save-auto");
 	auto?.addEventListener("change", () => {
 		const on = auto.checked;
@@ -128,7 +121,8 @@ export function mountTransferSaveSettings() {
 		if (!api?.choose_transfer_save_folder) {
 			return;
 		}
-		const current = byId("transfer-save-folder-text")?.value ?? "";
+		const field = byId("transfer-save-folder-text");
+		const current = field?.dataset["path"] ?? field?.value ?? "";
 		Promise.resolve(api.choose_transfer_save_folder(current))
 			.then((chosen) => {
 				if (chosen && chosen !== current) {
@@ -144,7 +138,7 @@ export function mountTransferSaveSettings() {
 	byId("btn-transfer-save-open")?.addEventListener("click", () => {
 		apiSend("POST", "/api/transfer/open-folder").catch((err) => {
 			if (err instanceof ApiError && err.status === 404) {
-				showTransferSaveProblem("Save folder not found.", { label: "Browse…", run: choose });
+				showTransferSaveProblem("Save folder not found.", { label: "Choose folder…", run: choose });
 				return;
 			}
 			showTransferSaveProblem("Could not open the folder.");
@@ -156,8 +150,11 @@ export function mountTransferSaveSettings() {
 		});
 	});
 }
+function trimSlash(path) {
+	return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
 /** Reflect the snapshot in the block; shows the switch-on dialog when items are waiting. */
-export function updateTransferSaveSettings(save) {
+export function updateTransferSaveSettings(save, defaultFolder) {
 	mountTransferSaveSettings();
 	const root = byId("transfer-save-settings");
 	if (root) {
@@ -169,8 +166,15 @@ export function updateTransferSaveSettings(save) {
 		auto.checked = save.auto_download;
 	}
 	const folder = byId("transfer-save-folder-text");
+	const isDefault = !!defaultFolder?.path && trimSlash(save.folder) === trimSlash(defaultFolder.path);
 	if (folder) {
-		folder.value = save.folder;
+		folder.dataset["path"] = save.folder;
+		folder.value = isDefault && defaultFolder?.display ? trimSlash(defaultFolder.display) : save.folder;
+	}
+	// SDD-002 "Use default": only offered while the folder differs from the default (the frames show the default state).
+	const reset = byId("btn-transfer-save-default");
+	if (reset) {
+		reset.hidden = !defaultFolder?.path || isDefault;
 	}
 	const choose = byId("btn-transfer-save-choose");
 	if (choose) {

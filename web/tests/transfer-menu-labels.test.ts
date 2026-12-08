@@ -23,13 +23,13 @@ describe("Transfers menu labels", () => {
 		expect(label(doc, "btn-transfer-add-message")).toBe("Message");
 	});
 
-	it("given the index page when read then the Transfers Add button says only Add", () => {
+	it("given the index page when read then the Transfers Add button says Add with a caret", () => {
 		// given
 		const doc = page("index.html");
 		// when
 		const text = doc.getElementById("btn-transfer-add")?.textContent?.replace(/\s+/g, " ").trim();
 		// then
-		expect(text).toBe("+ Add");
+		expect(text).toBe("+ Add ▾");
 	});
 
 	it("given the index page when read then the Send files menu keeps its labels", () => {
@@ -42,11 +42,12 @@ describe("Transfers menu labels", () => {
 		expect(add?.textContent).toContain("(files or folders)");
 	});
 
-	it("given the phone page when read then the Message menu item has no ellipsis", () => {
+	it("given the phone page when read then Send a message is its own button and the chooser lists Files and Folder", () => {
 		// given
 		const doc = page("transfer.html");
 		// then
-		expect(doc.getElementById("btn-pick-message")?.textContent).toBe("Message");
+		expect(doc.getElementById("btn-send-message")?.textContent).toBe("Send a message");
+		expect(doc.getElementById("btn-pick-message")).toBeNull();
 		expect(doc.getElementById("btn-pick-files-item")?.textContent).toBe("Files");
 		expect(doc.getElementById("btn-pick-folder")?.textContent).toBe("Folder");
 	});

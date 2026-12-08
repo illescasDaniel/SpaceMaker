@@ -308,3 +308,33 @@ def test_given_concurrent_sets_when_all_done_then_every_view_kept(tmp_path):
 
 	# then
 	assert {f"f{i}" for i in range(20)} == set(prefs.get_device_picker_views())
+
+
+def test_given_no_choice_when_get_transfer_upload_policy_then_none(tmp_path):
+	# given
+	prefs = JsonUserPreferences(tmp_path / "preferences.json")
+
+	# when / then
+	assert prefs.get_transfer_upload_policy() is None
+
+
+def test_given_saved_policy_when_reloaded_then_persists(tmp_path):
+	# given
+	path = tmp_path / "preferences.json"
+	JsonUserPreferences(path).set_transfer_upload_policy("pc_only")
+
+	# when
+	reloaded = JsonUserPreferences(path)
+
+	# then
+	assert reloaded.get_transfer_upload_policy() == "pc_only"
+	assert json.loads(path.read_text(encoding="utf-8"))["transfer_upload_policy"] == "pc_only"
+
+
+def test_given_non_string_policy_in_file_when_get_then_none(tmp_path):
+	# given
+	path = tmp_path / "preferences.json"
+	path.write_text(json.dumps({"transfer_upload_policy": 3}), encoding="utf-8")
+
+	# when / then
+	assert JsonUserPreferences(path).get_transfer_upload_policy() is None

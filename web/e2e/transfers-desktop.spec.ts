@@ -10,6 +10,10 @@ test.beforeEach(async ({ page }) => {
 	backend = await installMockBackend(page, { items: ITEMS, texts: TEXTS });
 	await page.goto(ORIGIN + "/");
 	await expect(page.locator("#transfer-item-list > li")).toHaveCount(ITEMS.length);
+	// The rows are rendered by the first `/ws` state while the Home view is still showing; the Transfers view
+	// (`display: none` until `showView`) only becomes visible a moment later. Wait for it before measuring boxes.
+	await expect(page.locator("#view-transfers")).toBeVisible();
+	await expect(page.locator("#transfer-item-list > li").first()).toBeVisible();
 });
 
 test.afterEach(() => {

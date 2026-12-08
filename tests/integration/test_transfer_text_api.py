@@ -365,7 +365,7 @@ def test_given_text_with_mixed_newlines_when_get_text_then_exact_string_and_stag
 	assert response.status_code == 200
 	assert response.content.decode("utf-8") == text
 	item = next(i for i in services._transfer_items if i.file_id == file_id)
-	assert Path(item.staged_path).read_bytes() == text.encode("utf-8")
+	assert Path(item.source_path).read_bytes() == text.encode("utf-8")
 
 
 def test_given_long_and_short_texts_when_polling_session_then_truncated_is_json_boolean(tmp_path, monkeypatch) -> None:

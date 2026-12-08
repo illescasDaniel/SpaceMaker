@@ -1,6 +1,14 @@
 import { setIconButton } from "./icon-button.js";
 import { createCopyControl } from "./transfer-copy.js";
 import { textRowParts } from "./transfer-message.js";
+import {
+	downloadAllView,
+	isUploadsDisabled,
+	phoneRowView,
+	pollIntervalMs,
+	UPLOADS_OFF_BANNER,
+	uploadsAllowedFrom,
+} from "./transfer-state.js";
 export function phoneTextUrl(token, fileId) {
 	return "/api/transfer/text?t=" + encodeURIComponent(token) + "&file_id=" + encodeURIComponent(fileId);
 }
@@ -77,6 +85,14 @@ export function renderPhoneTextRow(row, block, file, download, token) {
 	}
 	row.appendChild(control.notice);
 }
-window.transferPhone = { renderTextRow: renderPhoneTextRow };
+window.transferPhone = {
+	renderTextRow: renderPhoneTextRow,
+	rowView: phoneRowView,
+	pollIntervalMs,
+	downloadAllView,
+	uploadsAllowedFrom,
+	isUploadsDisabled,
+	uploadsOffBanner: UPLOADS_OFF_BANNER,
+};
 /** Lets the page re-render rows it drew before this module loaded. */
 window.dispatchEvent(new Event("transferphone-ready"));

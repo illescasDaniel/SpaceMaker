@@ -1,0 +1,5 @@
+# many files build timing
+add returned after 3.771s
+4.0 {'done': 0, 'total': 200000}
+6.0 {'done': 127036, 'total': 200000}
+final ready 7.33s

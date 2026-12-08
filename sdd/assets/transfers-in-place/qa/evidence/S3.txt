@@ -1,0 +1,12 @@
+# S3
+add returned after 0.045s
+(0.048, 'preparing', "{'done': 8, 'total': 118}")
+(0.06, 'preparing', "{'done': 61, 'total': 118}")
+(0.072, 'ready', 'None')
+{"id": "t830e5669d1b2", "name": "vac.zip", "kind": "folder_zip", "origin": "pc", "origin_label": "PC", "download_name": "vac.zip", "state": "ready", "source_display": "/tmp/sdd-tip-qa/vac"}
+total 36720
+drwx------    2 daniel daniel      100 dic  8 17:39 .
+drwxrwxrwt 1790 root   root      44660 dic  8 17:39 ..
+-rw-r--r--    1 daniel daniel 37591602 dic  8 17:39 t830e5669d1b2
+-rw-r--r--    1 daniel daniel      131 dic  8 17:39 tb3241dda6217
+-rw-r--r--    1 daniel daniel      131 dic  8 17:39 tba84f95875a5

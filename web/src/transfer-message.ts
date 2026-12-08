@@ -2,7 +2,7 @@ import type { TransferItem } from "./types.ts";
 
 export type MessageSendResult = { status: "added" | "skipped_duplicate"; id: string; name: string };
 
-export type MessageSendErrorKind = "empty" | "invalid" | "ended" | "network";
+export type MessageSendErrorKind = "empty" | "invalid" | "ended" | "uploads_disabled" | "network";
 
 export class MessageSendError extends Error {
 	readonly kind: MessageSendErrorKind;
@@ -60,6 +60,9 @@ export function sendErrorFor(status: number, detail: unknown): MessageSendError 
 	if (status === 403 && detail === "transfer session ended") {
 		return new MessageSendError("ended");
 	}
+	if (status === 403 && detail === "uploads_disabled") {
+		return new MessageSendError("uploads_disabled");
+	}
 	if (status === 400 && detail === "text required") {
 		return new MessageSendError("empty");
 	}
@@ -74,6 +77,8 @@ export interface MessageDialogOptions {
 	onClosed?(message?: string): void;
 	/** Called after the dialog closed because the text was already in the session. */
 	onDuplicate?(message: string): void;
+	/** Called after the dialog closed because the PC turned uploads off (the message was not added). */
+	onUploadsDisabled?(): void;
 }
 
 let closeCurrent: ((message?: string) => void) | null = null;
@@ -174,6 +179,11 @@ export function openMessageDialog(options: MessageDialogOptions): void {
 			const kind = err instanceof MessageSendError ? err.kind : "network";
 			if (kind === "ended") {
 				close(MSG_ENDED);
+				return;
+			}
+			if (kind === "uploads_disabled") {
+				close();
+				options.onUploadsDisabled?.();
 				return;
 			}
 			note.textContent = kind === "empty" ? MSG_EMPTY : kind === "invalid" ? MSG_INVALID : MSG_NETWORK;

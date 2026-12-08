@@ -1,0 +1,30 @@
+differs: content Phone / uploads off (6.5%), expected #F5F6F8, got #F5F6F8
+differs: content Session files card (5.9%), expected #F7F8FA, got #F6F8FA
+differs: position Uploads off card (11.0%), expected #EDEFF2, got #EEEFF2, offset {'x': 3.0, 'y': 12.0}
+differs: content Temporary note (68.2%), expected #EAECEE, got #EBECEF
+differs: content Body (69.9%), expected #E1E3E8, got #EBEDF0
+differs: content Button / Download all (.zip) (12.3%), expected #EDF2FC, got #F1F6FC
+differs: position Lead (67.8%), expected #E0E0E2, got #E0E1E3, offset {'x': 0.0, 'y': 2.0}
+differs: color Title (86.3%), expected #C4C6CC, got #E7E8EB
+differs: color Label (86.6%), expected #D0DEF8, got #F1F7FC
+differs: color Item name (87.0%), expected #C4C6CA, got #FDFDFD
+differs: color Item name (85.6%), expected #CCCED1, got #FDFDFD
+differs: color Item name (90.1%), expected #C9CACE, got #FFFFFF
+differs: content Brand 2 (60.9%), expected #C9D9F8, got #C2DCF4
+differs: position Brand 1 (65.2%), expected #C8CACD, got #C5C8CD, offset {'x': -2.0, 'y': 0.0}
+differs: content Card label (78.1%), expected #D8DADE, got #FFFFFF
+differs: content Count (67.9%), expected #E5E7E9, got #EDEFF1
+differs: position Item / vacation.zip (99.1%), expected #F7F8F8, got #F7F7F8, offset {'x': 1.0, 'y': 15.0}
+differs: position Item / report.pdf (98.1%), expected #F8F8F9, got #F5F6F7, offset {'x': -14.0, 'y': 15.0}
+differs: color Item / holiday.jpg (91.0%), expected #F7F7F8, got #F6F6F7
+differs: content Origin (74.2%), expected #E4E6E9, got #B7BABE
+differs: color Card label (86.0%), expected #D3D6DC, got #E9EBEF
+differs: content Origin (77.0%), expected #E5E6E9, got #C1C4C8
+differs: content Origin (71.5%), expected #E5E6E9, got #BCBFC3
+differs: position Download button (8.7%), expected #E5E8ED, got #F7F8FA, offset {'x': -16.0, 'y': 16.0}
+differs: position Download button (8.7%), expected #E5E8ED, got #F8F9FA, offset {'x': -16.0, 'y': 16.0}
+differs: content Download button (8.5%), expected #E5E8ED, got #F8F9FA
+differs: color Glyph (89.4%), expected #D1D5DB, got #FAFBFC
+differs: color Glyph (87.9%), expected #D1D5DB, got #FAFBFC
+differs: color Glyph (87.9%), expected #D1D5DB, got #FAFBFC
+Phone / uploads off vs frameB-phone-uploads-off-light.png: 12.8% changed, 29 layer(s) differ

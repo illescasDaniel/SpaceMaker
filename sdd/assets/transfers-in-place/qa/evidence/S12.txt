@@ -1,0 +1,28 @@
+# S12
+poll log (build progress / stop):
+9.37 (('many11.zip', 'preparing', 0), ('many12.zip', 'preparing', 0))
+13.18 (('many11.zip', 'preparing', 20000), ('many12.zip', 'preparing', 0))
+14.18 (('many11.zip', 'preparing', 20000), ('many12.zip', 'preparing', 0), ('many13.zip', 'preparing', 0))
+14.41 ()
+
+/tmp/spacemaker-transfer-00mjoksq
+/tmp/spacemaker-transfer-00szbqre
+/tmp/spacemaker-transfer-043iuznb
+staging dir of ended session exists?
+ls: cannot access '/tmp/spacemaker-transfer-p7fg46ii': No such file or directory
+-- old token
+{"active":false,"uploads_allowed":false,"files":[]} http=200
+{"detail":"file not found"} http=404
+-- PC originals
+ea2d5441df5ba95f1e52dae8a73feb51a0acb61c0aeff1d373ffabae1250e873  src/Reports/report.pdf
+a2c17b49f66f5834e055c406d8f80a70c1e3a25d07f188371b8eda0991c1f044  src/a/report.pdf
+2026-12-08 17:38:09.138667421 +0100 src/Reports/report.pdf
+2026-12-08 17:38:09.141059782 +0100 src/a/report.pdf
+ea2d5441df5ba95f1e52dae8a73feb51a0acb61c0aeff1d373ffabae1250e873  src/Reports/report.pdf
+a2c17b49f66f5834e055c406d8f80a70c1e3a25d07f188371b8eda0991c1f044  src/a/report.pdf
+2026-12-08 17:38:09.138667421 +0100 src/Reports/report.pdf
+2026-12-08 17:38:09.141059782 +0100 src/a/report.pdf
+-- save folder
+same
+8
+{'active': False, 'page_url': '', 'qr_url': '', 'item_count': 0, 'items': []} home

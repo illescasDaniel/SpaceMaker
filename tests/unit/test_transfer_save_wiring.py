@@ -130,3 +130,43 @@ def test_given_custom_folder_when_download_then_file_goes_to_custom_folder(tmp_p
 		assert saved["saved_path"] == str(custom / "notes.txt")
 	finally:
 		services.shutdown()
+
+
+def _saved_flag(services: AppServices, file_id: str) -> object:
+	items = services._transfer_save_snapshot()["items"]
+	assert isinstance(items, dict)
+	row = items[file_id]
+	assert isinstance(row, dict)
+	return row["saved"]
+
+
+def test_given_saved_file_deleted_when_snapshot_then_saved_is_false(tmp_path: Path) -> None:  # review G13
+	# given
+	services, docs = _services_with_docs(tmp_path)
+	try:
+		item = _upload(services, tmp_path, "holiday.jpg", TransferOrigin.PHONE)
+		_wait_for_state(services, item.file_id, TransferSaveState.SAVED)
+		assert _saved_flag(services, item.file_id) is True
+		# when
+		(docs / "holiday.jpg").unlink()
+		# then
+		assert _saved_flag(services, item.file_id) is False
+	finally:
+		services.shutdown()
+
+
+def test_given_save_folder_changed_when_snapshot_then_saved_is_false(tmp_path: Path) -> None:  # review G13
+	# given
+	services, docs = _services_with_docs(tmp_path)
+	custom = tmp_path / "Received"
+	custom.mkdir()
+	try:
+		item = _upload(services, tmp_path, "holiday.jpg", TransferOrigin.PHONE)
+		_wait_for_state(services, item.file_id, TransferSaveState.SAVED)
+		assert (docs / "holiday.jpg").exists()
+		# when
+		services.transfer_save_folder.set_folder(str(custom))
+		# then
+		assert _saved_flag(services, item.file_id) is False
+	finally:
+		services.shutdown()

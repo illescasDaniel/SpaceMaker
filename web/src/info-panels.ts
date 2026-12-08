@@ -6,6 +6,14 @@ function setOpen(btn: HTMLElement, panel: HTMLElement, open: boolean): void {
 	btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
+/** Closes the panel that `btn` controls (no-op when it has none or is already closed). */
+export function closeInfoPanel(btn: HTMLElement): void {
+	const panel = document.getElementById(btn.getAttribute("aria-controls") ?? "");
+	if (panel) {
+		setOpen(btn, panel, false);
+	}
+}
+
 function closeOpenPanels(root: ParentNode): void {
 	let first: HTMLElement | null = null;
 	root.querySelectorAll<HTMLElement>('.info-btn[aria-expanded="true"][aria-controls]').forEach((btn) => {

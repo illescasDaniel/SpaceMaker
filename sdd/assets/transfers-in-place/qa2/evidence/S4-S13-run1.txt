@@ -1,0 +1,31 @@
+== S4
+add ms 483 state preparing {"done":57,"total":250000}
+phone download response headers after ms 3489 status 200
+download done ms 3573 bytes 32250098
+250000 entries; compress types [0] bad: None
+['d000/f000000.txt', 'd000/f000500.txt', 'd000/f001000.txt', 'd000/f001500.txt', 'd000/f002000.txt', 'd000/f002500.txt', 'd000/f003000.txt', 'd000/f003500.txt', 'd000/f004000.txt', 'd000/f004500.txt']
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+[TypeError: fetch failed] {
+  [cause]: SocketError: other side closed
+      at Socket.onHttpSocketEnd (node:internal/deps/undici/undici:7700:26)
+      at Socket.emit (node:events:521:24)
+      at endReadableNT (node:internal/streams/readable:1729:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    code: 'UND_ERR_SOCKET',
+    socket: {
+      localAddress: '127.0.0.1',
+      localPort: 57584,
+      remoteAddress: undefined,
+      remotePort: undefined,
+      remoteFamily: undefined,
+      timeout: undefined,
+      bytesWritten: 816,
+      bytesRead: 6350
+    }
+  }
+}
+
+Node.js v24.15.0

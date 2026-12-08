@@ -1,0 +1,3 @@
+after restart: uploads_allowed = false
+segments: [["Only this PC","true"],["This PC and an","false"]]
+hint: Phones can download but not upload.

@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import Response
 
@@ -41,6 +42,18 @@ def create_fastapi_app(services: AppServices) -> FastAPI:
 		denied = lan_policy_challenge(request)
 		if denied is not None:
 			return denied
+		return await call_next(request)
+
+	# Phone uploads the PC turned off are refused here, before FastAPI reads a single byte of the body (S5, S8).
+	# An invalid token passes through so the route keeps answering "transfer session ended".
+	@app.middleware("http")
+	async def transfer_uploads_policy(
+		request: Request,
+		call_next: Callable[[Request], Awaitable[Response]],
+	) -> Response:
+		if request.method == "POST" and request.url.path in {"/api/transfer", "/api/transfer/text"}:
+			if services.transfer_uploads_blocked(request.query_params.get("t", "")):
+				return JSONResponse({"detail": "uploads_disabled"}, status_code=403)
 		return await call_next(request)
 
 	# Registered after the LAN policy = outside it, so the unlock page still passes through the shell
