@@ -15,6 +15,7 @@ Non-loopback peers reach only an allow-list ([lan-access-default-deny-allowlist]
 - [Send files: folder zips and stable LAN share token](../notes/send-files-folder-zips-share-token.md) 2026-09-23: folders shared as on-demand zips; one share token reused until Clear/Home/quit
 - [Wi‑Fi extract as default (tokenized LAN upload)](../notes/wifi-extract-default.md) 2026-09-22: Wi-Fi phone upload with a session token is the default extract method
 - [LAN firewall probe in bootstrap](../notes/lan-firewall-probe.md) 2026-09-22: firewalld/UFW probe and LAN self-test exposed in server-info
+- [Transfers messages revision 2](../notes/transfers-messages-revision-2.md) 2026-12-05: Copy/Download row layout, S22/S7 spec change awaiting approval, Playwright UI tests
 
 ## History (superseded)
 - [LAN server: loopback-only desktop control plane](../notes/lan-loopback-control-plane.md) 2026-09-23 → superseded by lan-access-default-deny-allowlist
