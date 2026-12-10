@@ -13,13 +13,13 @@
 		"test:ui": "npm run build:web && playwright test -c web/e2e/playwright.config.ts"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.8",
+		"@biomejs/biome": "^2.6.10",
 		"@fortawesome/fontawesome-free": "^7.3.1",
 		"@playwright/test": "^1.65.2",
-		"@types/node": "^26.6.6",
+		"@types/node": "^26.6.11",
 		"jsdom": "^31.0.1",
 		"typescript": "^7.0.2",
-		"vitest": "^5.1.1",
+		"vitest": "^5.1.2",
 		"vscode-langservers-extracted": "^4.10.0"
 	}
 }
