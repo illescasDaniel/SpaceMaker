@@ -1,5 +1,6 @@
 import { ApiError, apiSend } from "./api.js";
 import { errorMessage } from "./dom.js";
+import { openTransferSettings, showTransferSettingsDisclosure } from "./transfer-settings-disclosure.js";
 
 /** The settings card above the Add button (frames `Transfers / *`): Auto-download switch, Save folder row (Choose folder…, Open folder, Use default once it differs from the default) and Who can upload. */
 let mounted = false;
@@ -46,6 +47,8 @@ export function showTransferSaveProblem(message, action) {
 	dismiss.textContent = "Dismiss";
 	dismiss.addEventListener("click", () => box?.remove());
 	box.appendChild(dismiss);
+	// The banner lives inside the collapsed Settings section: open it so the problem is seen (SDD-004 F1).
+	openTransferSettings();
 }
 function showSaveDialog(count) {
 	const overlay = document.createElement("div");
@@ -160,6 +163,7 @@ export function updateTransferSaveSettings(save, defaultFolder) {
 	if (root) {
 		root.hidden = false;
 	}
+	showTransferSettingsDisclosure();
 	const desktop = !!window.pywebview?.api;
 	const auto = byId("transfer-save-auto");
 	if (auto && document.activeElement !== auto) {

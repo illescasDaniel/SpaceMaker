@@ -96,6 +96,12 @@ async function open(
 
 const rows = (page: Page) => page.locator("#transfer-item-list > li");
 
+/** The settings card sits behind the collapsed Settings line (SDD-004): open it before using its controls. */
+async function openSettings(page: Page): Promise<void> {
+	await page.locator("#transfer-settings-details > summary").click();
+	await expect(page.locator("#transfer-settings-details")).toHaveAttribute("open", "");
+}
+
 test("header: QR and heading shown; the phone URL and Copy are hidden until the info panel opens", async ({ page }) => {
 	await open(page, [REPORT, VACATION, HOLIDAY]);
 
@@ -118,7 +124,7 @@ test("header: QR and heading shown; the phone URL and Copy are hidden until the 
 });
 
 const SESSION_INFO =
-	"Everyone in the session can see and download the items. Who can upload is set below. The session ends when you return to Home.";
+	"Everyone in the session can see and download the items. Who can upload is under Settings below. The session ends when you return to Home.";
 
 test("header: the QR box is 184 px square and the heading sits 12 px below it, left-aligned", async ({ page }) => {
 	await open(page, [REPORT]);
@@ -244,6 +250,7 @@ test("settings card: Auto-download is a switch, Save folder row, Who can upload 
 	await open(page, [REPORT, HOLIDAY], {
 		api: { "PUT /api/transfer/save-settings": { ok: true } },
 	});
+	await openSettings(page);
 
 	const card = page.locator("#transfer-save-settings");
 	const auto = card.getByRole("switch", { name: "Auto-download" });
@@ -259,12 +266,14 @@ test("settings card: Auto-download is a switch, Save folder row, Who can upload 
 
 test("settings card: Choose folder… and Open folder are shown in the desktop app only", async ({ page }) => {
 	await open(page, [REPORT]);
+	await openSettings(page);
 	await expect(page.getByRole("button", { name: "Choose folder…" })).toBeHidden();
 	await expect(page.getByRole("button", { name: "Open folder" })).toBeHidden();
 });
 
 test("settings card in the desktop app: Choose folder… and Open folder", async ({ page }) => {
 	await open(page, [REPORT], { desktopShell: true });
+	await openSettings(page);
 	await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible();
 });
@@ -275,6 +284,7 @@ test("a custom save folder offers Use default (SDD-002); the default folder does
 		folder: "/data/phone-files",
 		api: { "PUT /api/transfer/save-settings": { ok: true } },
 	});
+	await openSettings(page);
 	const reset = page.getByRole("button", { name: "Use default" });
 	await expect(reset).toBeVisible();
 	await expect(page.getByLabel("Save folder")).toHaveValue("/data/phone-files");
@@ -345,14 +355,14 @@ test("Download all sits next to Add, not above the list, and the count line is n
 	await expect(page.locator("#transfer-item-status")).toHaveClass(/sr-only/);
 });
 
-test("the page reads top down: header, settings card, Add, list, note", async ({ page }) => {
+test("the page reads top down: header, Settings line, Add, list, note", async ({ page }) => {
 	await open(page, [REPORT, VACATION, HOLIDAY]);
 
 	const y = async (selector: string) => (await page.locator(selector).first().boundingBox())?.y ?? -1;
 	const order = [
 		await y("#view-transfers h1"),
 		await y("#transfer-qr"),
-		await y("#transfer-save-settings"),
+		await y("#transfer-settings-details"),
 		await y("#btn-transfer-add"),
 		await y("#transfer-item-list"),
 		await y("#transfer-in-place-note"),
@@ -375,6 +385,7 @@ test("the QR image is not requested again while the phone URL stays the same", a
 		transfers_session: { active: true, items, page_url: PHONE_URL, qr_url: "/qr.svg" },
 	});
 	await open(page, items, { api: { "POST /api/transfer/upload-policy": () => snapshot } });
+	await openSettings(page);
 	const policy = page.locator("#transfer-upload-policy");
 	await expect.poll(() => qrRequests.length).toBeGreaterThan(0);
 	await page.waitForTimeout(300); // the page reloads once at boot (_shell=latest); let that settle
@@ -408,6 +419,7 @@ test("Escape closes the Add menu and returns focus to + Add", async ({ page }) =
 
 test("the Who can upload hint stays on one line at 880 px", async ({ page }) => {
 	await open(page, [REPORT]);
+	await openSettings(page);
 
 	const lines = await page.locator(".transfer-policy-hint").evaluate((el) => {
 		const range = document.createRange();

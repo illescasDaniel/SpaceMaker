@@ -23,6 +23,7 @@ import {
 } from "./transfer-row-parts.js";
 import { failureNoteElement, failureText, progressBarElement, saveRowKind } from "./transfer-save-progress.js";
 import { showTransferSaveProblem, updateTransferSaveSettings } from "./transfer-save-settings.js";
+import { bindTransferSettingsDisclosure } from "./transfer-settings-disclosure.js";
 import { desktopRowView } from "./transfer-state.js";
 import { isUploadPolicyMounted, mountUploadPolicy, updateUploadPolicy } from "./transfer-upload-policy.js";
 import { setUrlField } from "./url-field.js";
@@ -457,6 +458,7 @@ export function bindAddMenus() {
 function bindLanDesktop() {
 	bindAddMenus();
 	bindTransferInfo();
+	bindTransferSettingsDisclosure();
 	transferPoller?.stop();
 	transferPoller = startTransferPoll({
 		shouldPoll: () => transfersVisible() && hasPcItem(S.state),

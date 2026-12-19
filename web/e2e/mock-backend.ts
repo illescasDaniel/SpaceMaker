@@ -86,6 +86,7 @@ export async function installMockBackend(page: Page, options: MockBackendOptions
 			firewall: { backend: null, active: null, port_open: null, lan_connect_ok: null, message: "" },
 		},
 		"POST /api/module/home": transferSnapshot(options.items, extra),
+		"POST /api/module/enter": transferSnapshot(options.items, extra),
 		...options.api,
 	};
 

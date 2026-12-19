@@ -30,6 +30,7 @@ import {
 	saveRowKind,
 } from "./transfer-save-progress.ts";
 import { showTransferSaveProblem, updateTransferSaveSettings } from "./transfer-save-settings.ts";
+import { bindTransferSettingsDisclosure } from "./transfer-settings-disclosure.ts";
 import { desktopRowView } from "./transfer-state.ts";
 import {
 	isUploadPolicyMounted,
@@ -485,6 +486,7 @@ export function bindAddMenus(): void {
 function bindLanDesktop(): void {
 	bindAddMenus();
 	bindTransferInfo();
+	bindTransferSettingsDisclosure();
 	transferPoller?.stop();
 	transferPoller = startTransferPoll({
 		shouldPoll: () => transfersVisible() && hasPcItem(S.state),

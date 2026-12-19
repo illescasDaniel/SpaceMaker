@@ -465,7 +465,7 @@
 				</div>
 				<button type="button" class="info-btn transfer-info-btn" id="btn-transfer-info" aria-label="About this session" aria-expanded="false" aria-controls="transfer-session-info">i</button>
 				<div class="info-panel transfer-info-panel" id="transfer-session-info" role="note" aria-hidden="true">
-					<p class="transfer-info-text">Everyone in the session can see and download the items. Who can upload is set below. The session ends when you return to Home.</p>
+					<p class="transfer-info-text">Everyone in the session can see and download the items. Who can upload is under Settings below. The session ends when you return to Home.</p>
 					<div class="url-field">
 						<input type="text" readonly id="transfer-qr-url" aria-label="Transfers page URL" value="">
 						<button type="button" class="url-copy" aria-label="Copy URL" title="Copy URL" disabled><span class="copy-label" aria-hidden="true">Copy</span><span class="copied-text" aria-hidden="true">Copied</span></button>
@@ -481,7 +481,10 @@
 			<p class="share-server-only panel-hidden" id="transfer-server-only-hint">
 				Open SpaceMaker in the desktop app to add files and folders from this PC.
 			</p>
-			<div class="transfer-save-settings" id="transfer-save-settings" hidden></div>
+			<details class="transfer-settings-details" id="transfer-settings-details" hidden>
+				<summary class="transfer-settings-summary">Settings</summary>
+				<div class="transfer-save-settings" id="transfer-save-settings" hidden></div>
+			</details>
 			<div class="share-picker-actions" id="transfer-picker-actions">
 				<div class="add-menu-wrap">
 					<button type="button" class="btn btn-add-more" id="btn-transfer-add" aria-expanded="false" aria-haspopup="menu">

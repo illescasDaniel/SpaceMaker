@@ -92,10 +92,17 @@ async function open(
 }
 
 const rows = (page: Page) => page.locator("#transfer-item-list > li");
+
+/** The settings card sits behind the collapsed Settings line (SDD-004): open it before using its controls. */
+async function openSettings(page: Page): Promise<void> {
+	await page.locator("#transfer-settings-details > summary").click();
+	await expect(page.locator("#transfer-settings-details")).toHaveAttribute("open", "");
+}
 const policy = (page: Page) => page.locator("#transfer-upload-policy");
 
 test("default: Who can upload offers both options and rows say where they are shared from", async ({ page }) => {
 	await open(page, [REPORT, VACATION_READY, HOLIDAY], "anyone_with_qr");
+	await openSettings(page);
 
 	await expect(policy(page)).toContainText("Who can upload");
 	await expect(policy(page).getByRole("button", { name: "Only this PC" })).toHaveAttribute("aria-pressed", "false");
@@ -118,6 +125,7 @@ test("Only this PC is posted and shown after the click", async ({ page }) => {
 		"POST /api/transfer/upload-policy": () =>
 			transferSnapshot([REPORT], { ...SAVE, transfer_upload_policy: "pc_only" }),
 	});
+	await openSettings(page);
 
 	await policy(page).getByRole("button", { name: "Only this PC" }).click();
 
@@ -130,6 +138,7 @@ test("a refused policy change shows a problem and keeps the old choice", async (
 	await open(page, [REPORT], "anyone_with_qr", {
 		"POST /api/transfer/upload-policy": () => new MockReply(400, { detail: "bad policy" }),
 	});
+	await openSettings(page);
 
 	await policy(page).getByRole("button", { name: "Only this PC" }).click();
 
@@ -142,6 +151,7 @@ test("a refused policy change shows a problem and keeps the old choice", async (
 
 test("uploads off: the control shows Only this PC", async ({ page }) => {
 	await open(page, [REPORT, VACATION_READY, HOLIDAY], "pc_only");
+	await openSettings(page);
 
 	await expect(policy(page).getByRole("button", { name: "Only this PC" })).toHaveAttribute("aria-pressed", "true");
 	await expect(policy(page).getByRole("button", { name: "This PC and anyone with the QR" })).toHaveAttribute(
