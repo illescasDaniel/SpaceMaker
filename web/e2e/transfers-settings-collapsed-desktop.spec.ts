@@ -194,16 +194,16 @@ test("S5 (F1): a failed Download while the section is closed opens it and shows 
 	await expect(disclosure(page)).toHaveAttribute("open", "");
 });
 
-test("S5 (F1): Open folder answering 404 shows Save folder not found. with Choose folder… and Dismiss, section stays open", async ({
+test("SDD-005 S4 (F1): Open folder answering 404 with Settings closed opens it and shows Save folder not found. with Choose folder… and Dismiss", async ({
 	page,
 }) => {
 	await open(page, {
 		desktopShell: true,
 		api: { "POST /api/transfer/open-folder": () => new MockReply(404, { detail: "not found" }) },
 	});
-	await summary(page).click();
+	await expect(disclosure(page)).not.toHaveAttribute("open", /.*/);
 
-	await page.getByRole("button", { name: "Open folder" }).click();
+	await page.getByRole("button", { name: "Open folder", exact: true }).click();
 
 	await expect(disclosure(page)).toHaveAttribute("open", "");
 	const alert = page.getByRole("alert");

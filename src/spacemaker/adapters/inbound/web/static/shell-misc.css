@@ -253,9 +253,9 @@
 			padding-bottom: 0;
 		}
 
-		/* Add row: the blue "+ Add ▾" button, Download all on the right. */
+		/* Add row (SDD-005): the blue "+ Add ▾" button and Open folder side by side on the left, 8 px apart; Download all on the right. Wraps at 375 px. */
 		#view-transfers .share-picker-actions {
-			justify-content: space-between;
+			justify-content: flex-start;
 			align-items: center;
 			margin: 0 0 16px;
 		}
@@ -295,10 +295,16 @@
 			min-width: 18rem;
 		}
 
+		/* Open folder matches Download all in the Add row. */
+		#btn-transfer-save-open,
 		#btn-transfer-download-all {
 			height: 34px;
 			padding: 0 16px;
 			font-size: 13px;
+		}
+
+		#btn-transfer-download-all {
+			margin-left: auto;
 		}
 
 		.transfer-item-list {

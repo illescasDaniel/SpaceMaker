@@ -1,0 +1,81 @@
+{
+  "design": "transfers-open-folder.figcraft",
+  "design_sha256": "97a85e16d787d8089875579447f4981e82fcd1bd95531dd75023ceb1d46b7fd2",
+  "figcraft": "figcraft-cli 0.20.0",
+  "scale": 1,
+  "frames_exported": "added or changed by the proposal",
+  "frames": [
+    {
+      "frame": "Transfers / default",
+      "page": "Page 1",
+      "node": 1256192034734081,
+      "width": 880.0,
+      "height": 780.0,
+      "file": "transfers-default.png",
+      "sha256": "e8be7aeb669c830441f2f2380c84544a45306eb43cc319285feed21144fa210a"
+    },
+    {
+      "frame": "Transfers / empty",
+      "page": "Page 1",
+      "node": 4556633883541515,
+      "width": 880.0,
+      "height": 487.0,
+      "file": "transfers-empty.png",
+      "sha256": "e2380a8ba22c4a56687b9390993572e2ba3b09356994cfe46f60936a807c66c3"
+    },
+    {
+      "frame": "Transfers / settings open",
+      "page": "Page 1",
+      "node": 1466623957401616,
+      "width": 880.0,
+      "height": 982.0,
+      "file": "transfers-settings-open.png",
+      "sha256": "dabf616407534731675311cd7013dc0a982f6377c96936982218f3979d95a750"
+    },
+    {
+      "frame": "Transfers / save problem",
+      "page": "Page 1",
+      "node": 1466623957401694,
+      "width": 880.0,
+      "height": 1046.0,
+      "file": "transfers-save-problem.png",
+      "sha256": "38a1e1ca5548da368086708ec7ba180410403f565d15d0a8bdcfbc72dfd850bc"
+    },
+    {
+      "frame": "Transfers / info open",
+      "page": "Page 1",
+      "node": 1256192034734596,
+      "width": 880.0,
+      "height": 780.0,
+      "file": "transfers-info-open.png",
+      "sha256": "3af9b5d408bd6b47d4c5365ce4c345d684db999c3adb8f74f98d47b19203ffce"
+    },
+    {
+      "frame": "Transfers / zip preparing",
+      "page": "Page 1",
+      "node": 1256192034734159,
+      "width": 880.0,
+      "height": 818.0,
+      "file": "transfers-zip-preparing.png",
+      "sha256": "5b4ebdb7fa7ec3ca5b99489e66d558442c5bc3f1e4cb63b9192804f58b21a3df"
+    },
+    {
+      "frame": "Transfers / uploads off",
+      "page": "Page 1",
+      "node": 1256192034734245,
+      "width": 880.0,
+      "height": 799.0,
+      "file": "transfers-uploads-off.png",
+      "sha256": "1883f5da9d1a3d6850f8f6fccea1071dc1848334803dfedd5fe778504420e17e"
+    },
+    {
+      "frame": "Transfers / item problems",
+      "page": "Page 1",
+      "node": 1256192034734324,
+      "width": 880.0,
+      "height": 780.0,
+      "file": "transfers-item-problems.png",
+      "sha256": "6aa6f412031c357e93879854e4940f14e05e570a98af514025c3b1a07cdaf56d"
+    }
+  ]
+}

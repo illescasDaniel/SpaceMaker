@@ -2,7 +2,10 @@ import { ApiError, apiSend } from "./api.js";
 import { errorMessage } from "./dom.js";
 import { openTransferSettings, showTransferSettingsDisclosure } from "./transfer-settings-disclosure.js";
 
-/** The settings card above the Add button (frames `Transfers / *`): Auto-download switch, Save folder row (Choose folder…, Open folder, Use default once it differs from the default) and Who can upload. */
+/**
+ * The settings card behind the Settings line (frames `Transfers / *`): Auto-download switch, Save folder row (Choose folder…, Use default once it differs from the default) and Who can upload.
+ * Open folder is not in the card: it is the static button after Add in `index.html` (SDD-005), wired here and shown in the desktop app only.
+ */
 let mounted = false;
 let turnedOnPending = false;
 function byId(id) {
@@ -86,6 +89,34 @@ function showSaveDialog(count) {
 	document.body.appendChild(overlay);
 	yes.focus();
 }
+function chooseSaveFolder() {
+	const api = window.pywebview?.api;
+	if (!api?.choose_transfer_save_folder) {
+		return;
+	}
+	const field = byId("transfer-save-folder-text");
+	const current = field?.dataset["path"] ?? field?.value ?? "";
+	Promise.resolve(api.choose_transfer_save_folder(current))
+		.then((chosen) => {
+			if (chosen && chosen !== current) {
+				return pushSettings({ folder: chosen });
+			}
+			return undefined;
+		})
+		.catch((err) => {
+			showTransferSaveProblem(errorMessage(err, "Could not set the save folder."));
+		});
+}
+/** Open folder (SDD-005): one request per click. Module-level so a re-mount re-adds the same listener, which the DOM ignores. */
+function openSaveFolder() {
+	apiSend("POST", "/api/transfer/open-folder").catch((err) => {
+		if (err instanceof ApiError && err.status === 404) {
+			showTransferSaveProblem("Save folder not found.", { label: "Choose folder…", run: chooseSaveFolder });
+			return;
+		}
+		showTransferSaveProblem("Could not open the folder.");
+	});
+}
 /** Build the block once. Safe to call on every render. */
 export function mountTransferSaveSettings() {
 	if (mounted && document.getElementById("transfer-save-auto")) {
@@ -106,7 +137,6 @@ export function mountTransferSaveSettings() {
 				<label class="transfer-setting-label" for="transfer-save-folder-text">Save folder</label>
 				<input class="field transfer-folder-field" type="text" readonly id="transfer-save-folder-text" />
 				<button type="button" class="btn btn-secondary" id="btn-transfer-save-choose">Choose folder…</button>
-				<button type="button" class="btn btn-secondary" id="btn-transfer-save-open">Open folder</button>
 				<button type="button" class="btn btn-ghost" id="btn-transfer-save-default" hidden>Use default</button>
 			</div>
 			<div class="transfer-setting-row transfer-policy-row" id="transfer-upload-policy"></div>`;
@@ -119,34 +149,8 @@ export function mountTransferSaveSettings() {
 			showTransferSaveProblem(errorMessage(err, "Could not change auto-download."));
 		});
 	});
-	const choose = () => {
-		const api = window.pywebview?.api;
-		if (!api?.choose_transfer_save_folder) {
-			return;
-		}
-		const field = byId("transfer-save-folder-text");
-		const current = field?.dataset["path"] ?? field?.value ?? "";
-		Promise.resolve(api.choose_transfer_save_folder(current))
-			.then((chosen) => {
-				if (chosen && chosen !== current) {
-					return pushSettings({ folder: chosen });
-				}
-				return undefined;
-			})
-			.catch((err) => {
-				showTransferSaveProblem(errorMessage(err, "Could not set the save folder."));
-			});
-	};
-	byId("btn-transfer-save-choose")?.addEventListener("click", choose);
-	byId("btn-transfer-save-open")?.addEventListener("click", () => {
-		apiSend("POST", "/api/transfer/open-folder").catch((err) => {
-			if (err instanceof ApiError && err.status === 404) {
-				showTransferSaveProblem("Save folder not found.", { label: "Choose folder…", run: choose });
-				return;
-			}
-			showTransferSaveProblem("Could not open the folder.");
-		});
-	});
+	byId("btn-transfer-save-choose")?.addEventListener("click", chooseSaveFolder);
+	byId("btn-transfer-save-open")?.addEventListener("click", openSaveFolder);
 	byId("btn-transfer-save-default")?.addEventListener("click", () => {
 		pushSettings({ folder: "" }).catch((err) => {
 			showTransferSaveProblem(errorMessage(err, "Could not restore the default folder."));

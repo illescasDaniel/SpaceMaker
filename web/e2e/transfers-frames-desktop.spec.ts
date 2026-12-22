@@ -102,6 +102,20 @@ async function openSettings(page: Page): Promise<void> {
 	await expect(page.locator("#transfer-settings-details")).toHaveAttribute("open", "");
 }
 
+/** SDD-005 S1: Open folder is the button right after Add, on the same line, with a gap under 16 px. */
+async function expectOpenFolderAfterAdd(page: Page): Promise<void> {
+	await expect(page.getByRole("button", { name: "Open folder", exact: true })).toBeVisible();
+	const add = await page.locator("#btn-transfer-add").boundingBox();
+	const openFolder = await page.getByRole("button", { name: "Open folder", exact: true }).boundingBox();
+	expect(add, "Add is shown").not.toBeNull();
+	expect(openFolder, "Open folder is shown").not.toBeNull();
+	const gap = (openFolder?.x ?? 0) - ((add?.x ?? 0) + (add?.width ?? 0));
+	expect(gap, "gap between Add and Open folder").toBeGreaterThanOrEqual(0);
+	expect(gap, "gap between Add and Open folder").toBeLessThan(16);
+	const centreY = (box: { y: number; height: number } | null) => (box?.y ?? 0) + (box?.height ?? 0) / 2;
+	expect(Math.abs(centreY(openFolder) - centreY(add)), "same line as Add").toBeLessThan(2);
+}
+
 test("header: QR and heading shown; the phone URL and Copy are hidden until the info panel opens", async ({ page }) => {
 	await open(page, [REPORT, VACATION, HOLIDAY]);
 
@@ -264,18 +278,77 @@ test("settings card: Auto-download is a switch, Save folder row, Who can upload 
 	await expect.poll(() => backend.bodies["PUT /api/transfer/save-settings"]).toEqual([{ auto_download: false }]);
 });
 
-test("settings card: Choose folder… and Open folder are shown in the desktop app only", async ({ page }) => {
+test("S5: in a plain browser Open folder is not shown, and Choose folder… stays hidden in Settings", async ({ page }) => {
 	await open(page, [REPORT]);
+	await expect(page.getByRole("button", { name: "Open folder", exact: true })).toBeHidden();
 	await openSettings(page);
 	await expect(page.getByRole("button", { name: "Choose folder…" })).toBeHidden();
-	await expect(page.getByRole("button", { name: "Open folder" })).toBeHidden();
+	await expect(page.getByRole("button", { name: "Open folder", exact: true })).toBeHidden();
 });
 
-test("settings card in the desktop app: Choose folder… and Open folder", async ({ page }) => {
+test("S3: with Settings open, Choose folder… is in the Save folder row, Open folder is not, and the screen has one Open folder", async ({
+	page,
+}) => {
 	await open(page, [REPORT], { desktopShell: true });
 	await openSettings(page);
-	await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
-	await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible();
+
+	const card = page.locator("#transfer-save-settings");
+	await expect(card.getByRole("button", { name: "Choose folder…" })).toBeVisible();
+	await expect(card.getByRole("button", { name: "Open folder", exact: true })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Open folder", exact: true })).toHaveCount(1);
+});
+
+test("S1: with Settings closed and no items, Open folder sits right after Add on the same line", async ({ page }) => {
+	await open(page, [], { desktopShell: true });
+
+	await expect(page.locator("#transfer-settings-details")).not.toHaveAttribute("open", /.*/);
+	await expectOpenFolderAfterAdd(page);
+});
+
+test("S1: with items, Open folder still sits right after Add and Download all stays on the right", async ({ page }) => {
+	await open(page, [REPORT, HOLIDAY], { desktopShell: true });
+
+	await expect(page.locator("#transfer-settings-details")).not.toHaveAttribute("open", /.*/);
+	await expectOpenFolderAfterAdd(page);
+	const openFolder = await page.getByRole("button", { name: "Open folder", exact: true }).boundingBox();
+	const all = await page.locator("#btn-transfer-download-all").boundingBox();
+	expect(all?.x ?? 0, "Download all is right of Open folder").toBeGreaterThan((openFolder?.x ?? 0) + (openFolder?.width ?? 0));
+});
+
+test("S2: clicking Open folder sends one open-folder request and leaves Settings closed", async ({ page }) => {
+	await open(page, [REPORT], {
+		desktopShell: true,
+		api: { "POST /api/transfer/open-folder": { ok: true } },
+	});
+
+	await page.getByRole("button", { name: "Open folder", exact: true }).click();
+
+	const openFolderCalls = () => backend.calls.filter((call) => call === "POST /api/transfer/open-folder").length;
+	await expect.poll(openFolderCalls).toBe(1);
+	await page.waitForTimeout(300); // a second request would arrive after the first; give it time
+	expect(openFolderCalls()).toBe(1);
+	await expect(page.locator("#transfer-settings-details")).not.toHaveAttribute("open", /.*/);
+});
+
+test.describe("at 375 px", () => {
+	test.use({ viewport: { width: 375, height: 900 } });
+
+	test("S6: with items, Add, Open folder and Download all are fully visible with no sideways scrolling", async ({ page }) => {
+		await open(page, [REPORT, HOLIDAY], { desktopShell: true });
+
+		for (const selector of ["#btn-transfer-add", "#btn-transfer-download-all"]) {
+			await expect(page.locator(selector)).toBeVisible();
+		}
+		const openFolder = page.getByRole("button", { name: "Open folder", exact: true });
+		await expect(openFolder).toBeVisible();
+		for (const button of [page.locator("#btn-transfer-add"), openFolder, page.locator("#btn-transfer-download-all")]) {
+			const box = await button.boundingBox();
+			expect(box?.x ?? -1, "left edge inside the window").toBeGreaterThanOrEqual(0);
+			expect((box?.x ?? 0) + (box?.width ?? 0), "right edge inside the window").toBeLessThanOrEqual(375);
+		}
+		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+		expect(overflow, "sideways scroll").toBeLessThanOrEqual(0);
+	});
 });
 
 test("a custom save folder offers Use default (SDD-002); the default folder does not", async ({ page }) => {

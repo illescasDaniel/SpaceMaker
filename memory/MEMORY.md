@@ -10,11 +10,12 @@ Migrated on 2026-11-17 from the legacy memory bank (`decisions.md`, `progress.md
 - [Phone access over USB](topics/device-usb.md) 17 notes: How SpaceMaker reaches Android and iPhone over USB, and the in-app phone picker.
 - [Library and media conversion](topics/conversion.md) 14 notes: Library folders, what gets encoded or moved, encoders, and file-safety rules.
 - [Gallery](topics/gallery.md) 15 notes: The processed/ gallery: index, thumbnails, item page, batch actions and export.
-- [LAN access and file transfer](topics/lan-transfer.md) 8 notes: What phones on the network can reach, the passcode, and the send/receive/transfer flows.
+- [LAN access and file transfer](topics/lan-transfer.md) 9 notes: What phones on the network can reach, the passcode, and the send/receive/transfer flows.
 - [Desktop shell](topics/desktop-shell.md) 19 notes: The desktop window: pywebview backends, Qt WebEngine quirks, shell versioning and shared UI components.
 - [Packaging and releases](topics/packaging.md) 15 notes: Release artifacts per OS, managed CLI downloads, and the Components screen.
 
 ## Newest notes
+- [Transfers Open folder next to Add](notes/transfers-open-folder.md) 2026-12-22: static button after Add, outside the collapsed Settings card (SDD-005)
 - [SDD moves to one HTML page per feature](notes/sdd-html-feature-pages.md) 2026-11-17: new features use one sdd/<feature>.html page per feature; legacy specs/, wireframes/, design/ kept untouched
 - [Memory moved to memory-1; memory bank, jevmem and agemem retired](notes/memory-1-replaces-memory-bank-jevmem.md) 2026-11-17: memory-1 replaced the memory bank, jevmem and agemem; old project files moved to trash; shared jevmem database retained
 - [Agentic-loadout 0.8.0 replaces agent-guild](notes/agentic-loadout-0-8.md) 2026-11-17: agentic-loadout 0.8.0 (formerly agent-guild): orchestrator + small/large coder tiers, Entire session history

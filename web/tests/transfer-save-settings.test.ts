@@ -1,5 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { showTransferSaveProblem, updateTransferSaveSettings } from "../src/transfer-save-settings.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	mountTransferSaveSettings,
+	showTransferSaveProblem,
+	updateTransferSaveSettings,
+} from "../src/transfer-save-settings.ts";
 import type { TransferSaveSnapshot } from "../src/types.ts";
 
 const SNAPSHOT: TransferSaveSnapshot = {
@@ -13,13 +17,17 @@ function setPywebview(api: object | undefined): void {
 	Object.defineProperty(window, "pywebview", { value: api === undefined ? undefined : { api }, configurable: true });
 }
 
+/** Open folder sits in the Add row (static markup in index.html), outside the settings card that mount rebuilds. */
 beforeEach(() => {
-	document.body.innerHTML = '<div id="transfer-save-settings" hidden></div>';
+	document.body.innerHTML = `
+		<div id="transfer-save-settings" hidden></div>
+		<div id="transfer-picker-actions"><button type="button" class="btn btn-secondary" id="btn-transfer-save-open" hidden>Open folder</button></div>`;
 	setPywebview(undefined);
 });
 
 afterEach(() => {
 	setPywebview(undefined);
+	vi.unstubAllGlobals();
 });
 
 describe("Open folder visibility", () => {
@@ -34,6 +42,33 @@ describe("Open folder visibility", () => {
 		updateTransferSaveSettings(SNAPSHOT);
 		const open = document.getElementById("btn-transfer-save-open") as HTMLButtonElement;
 		expect(open.hidden).toBe(false);
+	});
+
+	it("is not inside the settings card (S3)", () => {
+		setPywebview({ choose_transfer_save_folder: () => null });
+		updateTransferSaveSettings(SNAPSHOT);
+		expect(document.querySelector("#transfer-save-settings #btn-transfer-save-open")).toBeNull();
+		expect(document.querySelectorAll("#btn-transfer-save-open")).toHaveLength(1);
+	});
+});
+
+describe("Open folder click", () => {
+	it("given the settings card is rebuilt when clicked then exactly one open-folder request is sent", async () => {
+		// given
+		setPywebview({ choose_transfer_save_folder: () => null });
+		const fetchMock = vi.fn().mockResolvedValue(new Response('{"ok":true}', { status: 200 }));
+		vi.stubGlobal("fetch", fetchMock);
+		updateTransferSaveSettings(SNAPSHOT);
+		document.getElementById("transfer-save-settings")?.replaceChildren();
+		mountTransferSaveSettings();
+		// when
+		(document.querySelector("#transfer-picker-actions #btn-transfer-save-open") as HTMLButtonElement).click();
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		// then
+		const openFolderCalls = fetchMock.mock.calls.filter(([path]) => path === "/api/transfer/open-folder");
+		expect(openFolderCalls).toHaveLength(1);
+		expect(openFolderCalls[0]?.[1]).toEqual(expect.objectContaining({ method: "POST" }));
 	});
 });
 
