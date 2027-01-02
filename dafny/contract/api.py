@@ -71,6 +71,22 @@ def uploads(*files: tuple[str, bytes]) -> Files:
 	return [("files", (name, content)) for name, content in files]
 
 
+def browser_post(phone: httpx.Client, url: str, *files: tuple[str, bytes]) -> httpx.Response:
+	"""An upload with the bytes that a browser sends. Browsers escape only ``"``, CR and LF in a file name (WHATWG);
+	httpx also escapes ``\\``, which no client of these servers does."""
+	boundary = f"----spacemaker{os.urandom(16).hex()}"
+	body = bytearray()
+	for name, content in files:
+		escaped = name.replace("\r", "%0D").replace("\n", "%0A").replace('"', "%22")
+		body += (
+			f'--{boundary}\r\nContent-Disposition: form-data; name="files"; filename="{escaped}"\r\n'
+			"Content-Type: application/octet-stream\r\n\r\n"
+		).encode()
+		body += content + b"\r\n"
+	body += f"--{boundary}--\r\n".encode()
+	return phone.post(url, content=bytes(body), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+
+
 def files_under(folder: Path) -> dict[str, bytes]:
 	"""Relative path to content, of every file below ``folder``."""
 	return {

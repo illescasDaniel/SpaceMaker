@@ -9,8 +9,6 @@ module Web.Streams {
 	import Plus.Http.Transfer
 	import Plus.Http.WebSocket
 	import Plus.Json
-	import Plus.Path
-	import Plus.Random
 	import Plus.Utf8
 	import Application.Engine
 	import Application.Library
@@ -126,8 +124,7 @@ module Web.Streams {
 			if !IsUploadToken(app, token) { return Some(Answers.Refusal(Ended(UploadsEnded))); }
 			var incoming := Library.PrepareIncoming(app.settings.library);
 			if incoming.Failure? { return Some(Answers.Detail(500, incoming.error)); }
-			var uuid := Random.Uuid();
-			var temporary := incoming.value + "/" + uuid;
+			var temporary := incoming.value;
 			var size := form.SaveTo(temporary, MostFileBytes);
 			if size.Failure? {
 				var response := NotStored(engine, size.error);
@@ -322,10 +319,11 @@ module Web.Streams {
 			var token := request.Parameter("t").GetOr("");
 			var patient := new Waiting(stream);
 			if request.path == "/api/transfer/download" {
-				var item := Transfers.Get(engine, token, request.Parameter("file_id").GetOr(""), patient);
+				var id := request.Parameter("file_id").GetOr("");
+				if id == "" { return Some(Answers.Refusal(Wrong(NoId))); }
+				var item := Transfers.Get(engine, token, id, patient);
 				if item.Failure? { return Some(Answers.Refusal(item.error)); }
-				var kind := if item.value.kind.FolderZip? then "application/zip" else "application/octet-stream";
-				response := Ranges.Send(stream, request, item.value.source, HeadersFor(kind, item.value.name));
+				response := Ranges.Send(stream, request, item.value.source, HeadersFor(TypeOf(item.value.kind), item.value.name));
 			} else {
 				var zip := Transfers.DownloadAll(engine, token, patient);
 				if zip.Failure? { return Some(Answers.Refusal(zip.error)); }
@@ -333,6 +331,13 @@ module Web.Streams {
 				var _ := Files.Delete(zip.value);
 			}
 		}
+	}
+
+	function TypeOf(kind: Sharing.Kind): string {
+		match kind
+		case File => "application/octet-stream"
+		case Message(_, _) => "text/plain; charset=utf-8"
+		case FolderZip(_, _, _, _, _) => "application/zip"
 	}
 
 	function HeadersFor(kind: string, name: string): Headers {

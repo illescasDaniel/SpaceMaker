@@ -340,8 +340,7 @@ module Web.Api {
 					response := StateOr(r);
 				case "/api/transfer/upload-policy" =>
 					var policy := TextOf(body, "policy");
-					if policy.Failure? { return policy.error; }
-					if policy.value !in ["pc_only", "anyone_with_qr"] { return Answers.Detail(400, "invalid policy"); }
+					if policy.Failure? || policy.value !in ["pc_only", "anyone_with_qr"] { return Answers.Detail(400, "invalid policy"); }
 					var r := Transfers.SetPolicy(engine, policy.value == "anyone_with_qr");
 					response := StateOr(r);
 				case "/api/transfer/text" =>
@@ -367,6 +366,7 @@ module Web.Api {
 			if !IsPostPath(path) { return Answers.Detail(404, "Not Found"); }
 			var id := TextOf(body, "file_id");
 			if id.Failure? { return id.error; }
+			if id.value == "" { return Answers.Refusal(Wrong(NoId)); }
 			match path {
 				case "/api/transfer/save" =>
 					var saved := Transfers.Save(engine, id.value);

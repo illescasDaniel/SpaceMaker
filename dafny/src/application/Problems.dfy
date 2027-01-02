@@ -17,6 +17,7 @@ module Application.Problems {
 		| NotSupported(text: string)
 		| Broken(text: string)
 
+	const NoId := "file_id required"
 	const SessionEnded := Ended("transfer session ended")
 	const UploadsDisabled := Ended("uploads_disabled")
 	const NoItem := NotFound("transfer item not found")

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from api import enter, files_under, go_home, ok, put_settings, snapshot, token_of, uploads
+from api import browser_post, enter, files_under, go_home, ok, put_settings, snapshot, token_of, uploads
 from servers import Server, client
 
 
@@ -21,6 +21,9 @@ class Backup:
 
 	def send(self, *files: tuple[str, bytes], token: str | None = None) -> httpx.Response:
 		return self.server.phone.post(f"/api/upload?t={token or self.token}", files=uploads(*files))
+
+	def send_as_browser(self, *files: tuple[str, bytes]) -> httpx.Response:
+		return browser_post(self.server.phone, f"/api/upload?t={self.token}", *files)
 
 	def session(self) -> dict[str, object]:
 		return ok(self.server.phone.get(f"/api/upload/session?t={self.token}"))
@@ -61,7 +64,7 @@ def test_given_photo_backup_when_entered_then_library_made_and_phone_page_served
 
 def test_given_nested_and_non_ascii_names_when_uploaded_then_processed_keeps_paths(backup: Backup) -> None:
 	# when
-	answer = backup.send(("DCIM/Camera/a.jpg", b"aaa"), ("año/写真 1.JPG", b"bb"), ("b\\c.mp4", b"c"))
+	answer = backup.send_as_browser(("DCIM/Camera/a.jpg", b"aaa"), ("año/写真 1.JPG", b"bb"), ("b\\c.mp4", b"c"))
 	# then
 	assert ok(answer) == {
 		"uploaded": 3,
@@ -116,7 +119,7 @@ def test_given_original_of_same_size_when_uploaded_then_kept_and_other_size_repl
 def test_given_parent_path_when_uploaded_then_400_and_nothing_outside(backup: Backup) -> None:
 	for name in ("../escape.jpg", "a/../../escape.jpg", "a\\..\\..\\escape.jpg"):
 		# when
-		answer = backup.send((name, b"x"))
+		answer = backup.send_as_browser((name, b"x"))
 		# then
 		assert (answer.status_code, answer.json()) == (400, {"detail": "invalid upload path"}), name
 	assert list(backup.library.parent.rglob("escape.jpg")) == []

@@ -6,7 +6,7 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from api import Transfers, go_home, ok, python_bug, server_files_holding, uploads, zip_entries
+from api import Transfers, browser_post, go_home, ok, python_bug, server_files_holding, uploads, zip_entries
 from servers import client
 
 
@@ -147,7 +147,15 @@ def test_given_phone_upload_when_listed_then_phone_row_and_identical_bytes(trans
 
 def test_given_many_files_and_paths_in_names_when_uploaded_then_leaf_names(transfers: Transfers) -> None:
 	# when
-	results = transfers.upload(("../x.txt", b"1"), ("/etc/passwd", b"2"), ("a\\b\\c.txt", b"3"), ("año 写真.txt", b"4"))
+	answer = browser_post(
+		transfers.phone,
+		f"/api/transfer?t={transfers.token}",
+		("../x.txt", b"1"),
+		("/etc/passwd", b"2"),
+		("a\\b\\c.txt", b"3"),
+		("año 写真.txt", b"4"),
+	)
+	results = ok(answer)["files"]
 	# then
 	assert [result["name"] for result in results] == ["x.txt", "passwd", "c.txt", "año 写真.txt"]
 	assert transfers.names() == ["x.txt", "passwd", "c.txt", "año 写真.txt"]
