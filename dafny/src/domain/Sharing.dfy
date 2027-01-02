@@ -418,6 +418,13 @@ module Domain.Sharing {
 			if item.save.Saving? then WithSave(item, Saving(done, total, item.save.isCancelled)) else item)
 	}
 
+	// So many bytes are copied, of as many as before.
+	function SaveAt(w: Sharing, id: string, done: nat): (r: Sharing)
+		ensures Valid(w) ==> Valid(r)
+	{
+		Change(w, id, (item: Item) => if item.save.Saving? then WithSave(item, item.save.(done := done)) else item)
+	}
+
 	// A thread is done with its copy, one way or another. It gives back its place.
 	function SaveEnded(w: Sharing, id: string, end: Save): (r: Sharing)
 		requires end.Saved? || end.SaveFailed? || end.Cancelled?

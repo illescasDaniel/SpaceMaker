@@ -3,13 +3,13 @@
 module Application.Engine {
 	import opened Std.Wrappers
 	import Plus.Clock
+	import Plus.Archive
 	import Plus.Files
 	import Plus.Http.WebSocket
 	import Plus.Json
 	import Plus.Log
 	import Plus.Parallel
 	import Plus.Shared
-	import Adapters.Disk
 	import Adapters.Host
 	import Adapters.Store
 	import Domain.Names
@@ -29,33 +29,16 @@ module Application.Engine {
 	const Patience := 250                             // milliseconds between two reports of progress
 	const Breath := 100                               // milliseconds between two messages to the pages
 
-	// Lets one thread at a time do something that takes longer than a step: true while somebody does it.
-	type Turn = Shared.Variable<bool>
-
-	method Take(turn: Turn)
-		decreases *
-	{
-		while true
-			decreases *
-		{
-			var isTaken := turn.Update((isTaken: bool) => (true, isTaken));
-			if !isTaken { return; }
-			Clock.Sleep(5);
-		}
-	}
-
-	method GiveBack(turn: Turn) { Shared.Write(turn, false); }
-
 	class Engine {
 		const cell: AppCell
-		const writing: Turn             // of the preferences and the passcode
-		const moving: Turn              // from one screen to another
+		const writing: Shared.Lock             // of the preferences and the passcode
+		const moving: Shared.Lock              // from one screen to another
 		const rooms: WebSocket.Rooms
 		const places: Host.Places
 		const painter: Painter
 		const log: Log.Log
 
-		constructor (cell: AppCell, writing: Turn, moving: Turn, rooms: WebSocket.Rooms, places: Host.Places, painter: Painter, log: Log.Log) {
+		constructor (cell: AppCell, writing: Shared.Lock, moving: Shared.Lock, rooms: WebSocket.Rooms, places: Host.Places, painter: Painter, log: Log.Log) {
 			this.cell, this.writing, this.moving := cell, writing, moving;
 			this.rooms, this.places, this.painter, this.log := rooms, places, painter, log;
 		}
@@ -119,35 +102,29 @@ module Application.Engine {
 
 		// ------------------------------------------------ what is on disk as well: one change at a time, first on disk
 
-		method ChangePreferences(step: Preferences -> Preferences) returns (r: Result<(), string>)
-			decreases *
-		{
-			Take(writing);
+		method ChangePreferences(step: Preferences -> Preferences) returns (r: Result<(), string>) {
+			writing.Take();
 			var app := Now();
 			var preferences := step(app.preferences);
 			r := Store.WritePreferences(places.data, preferences);
 			if r.Success? { Set((app: App) => app.(preferences := preferences)); }
-			GiveBack(writing);
+			writing.GiveBack();
 		}
 
 		// Forgets them, those of other versions too.
-		method ClearPreferences() returns (r: Result<(), string>)
-			decreases *
-		{
-			Take(writing);
+		method ClearPreferences() returns (r: Result<(), string>) {
+			writing.Take();
 			r := Store.ClearPreferences(places.data);
 			if r.Success? { Set((app: App) => app.(preferences := DefaultPreferences)); }
-			GiveBack(writing);
+			writing.GiveBack();
 		}
 
 		// Sets or removes the passcode. Whoever had a login has none any more, and all failed attempts are forgotten.
-		method ChangeLock(lock: Option<Lock>) returns (r: Result<(), string>)
-			decreases *
-		{
-			Take(writing);
+		method ChangeLock(lock: Option<Lock>) returns (r: Result<(), string>) {
+			writing.Take();
 			r := Store.WriteLock(places.data, lock);
 			if r.Success? { Set((app: App) => app.(security := Security(lock, false, Passcode.Attempts([])))); }
-			GiveBack(writing);
+			writing.GiveBack();
 		}
 
 		// Where copies of what phones sent are saved.
@@ -199,7 +176,7 @@ module Application.Engine {
 
 	// ---------------------------------------------------------------- zips
 
-	class ZipTask extends Parallel.Task<()> {
+	class ZipTask extends Parallel.Task<()>, Watcher {
 		const engine: Engine
 		const id: string
 		const staging: string
@@ -218,72 +195,109 @@ module Application.Engine {
 			return ();
 		}
 
-		method IsWanted() returns (isWanted: bool) {
-			var app := engine.Now();
-			return Sharing.WantsZip(app.sharing, id);
-		}
-
-		// The folder is listed now, and not when it was added: what is in it may have changed.
+		// The folder is looked at now, and not when it was added: what is in it may have changed.
 		method Build() returns (build: Sharing.Build)
 			ensures !build.Preparing?
 			decreases *
 		{
 			var id := id;
 			var target := Sharing.Scrap(staging, id).Path();
-			var names, bytes := Disk.FilesBelow(folder);
-			var total := |names|;
-			if total == 0 { return Sharing.Broken(Sharing.ZipFailed); }
+			var measured := Files.Measure(folder);
+			var found := Files.Reachable(folder);
+			if measured.Failure? || found.Failure? || measured.value.files == 0 { return Sharing.Broken(Sharing.ZipFailed); }
+			var total, bytes := measured.value.files, measured.value.bytes;
 			engine.Set((app: App) => app.(sharing := Sharing.ZipListed(app.sharing, id, total, bytes)));
-			var free := Disk.FreeSpace(staging);
-			if free.Some? && free.value < bytes + Margin { return Sharing.Broken(Sharing.NoSpace(bytes + Margin)); }
+			var free := Files.FreeSpace(staging);
+			if free.Success? && free.value < bytes + Margin { return Sharing.Broken(Sharing.NoSpace(bytes + Margin)); }
 			var _ := Files.Delete(target);          // of an attempt that failed
-			var zip := Disk.CreateZip(target);
+			var zip := Archive.CreateZip(target);
 			if zip.Failure? { return Sharing.Broken(FailureOf(zip.error, bytes)); }
-			var problem := AddAll(zip.value, names);
-			var closed := Disk.CloseZip(zip.value, keep := problem.None?);
-			if problem.Some? { return Sharing.Broken(FailureOf(problem.value, bytes)); }
-			if closed.Failure? { return Sharing.Broken(FailureOf(closed.error, bytes)); }
-			return Sharing.Built;
+			var added := AddAll(zip.value, found.value.files, total);
+			if added != Success(true) { zip.value.Discard(); }
+			var closed := zip.value.Close();
+			match added {
+				case Failure(error) => return Sharing.Broken(FailureOf(error, bytes));
+				case Success(false) => return Sharing.Broken(Sharing.ZipFailed);
+				case Success(true) => return if closed.Failure? then Sharing.Broken(FailureOf(closed.error, bytes)) else Sharing.Built;
+			}
 		}
 
-		static function FailureOf(problem: Disk.Problem, bytes: nat): Sharing.Failure {
-			if problem.NoRoom? then Sharing.NoSpace(bytes + Margin) else Sharing.ZipFailed
+		static function FailureOf(error: Files.Error, bytes: nat): Sharing.Failure {
+			if Files.IsFull(error) then Sharing.NoSpace(bytes + Margin) else Sharing.ZipFailed
 		}
 
-		method AddAll(zip: Disk.Zip, names: seq<string>) returns (problem: Option<Disk.Problem>)
+		// False: nobody wants the zip any more.
+		method AddAll(zip: Archive.ZipWriter, names: seq<string>, total: nat) returns (r: Result<bool, Files.Error>)
 			decreases *
 		{
-			var id, total := id, |names|;
+			var id := id;
 			var last := Milliseconds();
-			for done := 0 to total {
-				problem := AddOne(zip, names[done]);
-				if problem.Some? { return; }
+			for i := 0 to |names| {
+				var added := AddToZip(zip, folder + "/" + names[i], names[i], this);
+				if added != Success(true) { return added; }
 				var now := Milliseconds();
 				if now >= last + Patience {
 					last := now;
-					engine.Set((app: App) => app.(sharing := Sharing.ZipProgress(app.sharing, id, done + 1, total)));
+					var done := if i < total then i + 1 else total;
+					engine.Set((app: App) => app.(sharing := Sharing.ZipProgress(app.sharing, id, done, total)));
 				}
 			}
-			return None;
+			return Success(true);
 		}
 
-		method AddOne(zip: Disk.Zip, name: string) returns (problem: Option<Disk.Problem>)
+		method GoesOn() returns (goesOn: bool) {
+			var app := engine.Now();
+			return Sharing.WantsZip(app.sharing, id);
+		}
+
+		// The pages see how many files are done, and not how much of one.
+		method Tell(done: nat) {}
+	}
+
+	// Who wants a copy that is being made: asked before each piece whether to go on, and told now and then how many bytes are done.
+	trait {:termination false} Watcher extends object {
+		method GoesOn() returns (goesOn: bool)
+		method Tell(done: nat)
+	}
+
+	// Writes what is left to read. False: the watcher said no.
+	method PumpAll(reader: Files.ByteReader, writer: Files.Writer, watcher: Watcher) returns (r: Result<bool, Files.Error>)
+		decreases *
+	{
+		var done := 0;
+		var last := Milliseconds();
+		while true
 			decreases *
 		{
-			var begun := Disk.AddToZip(zip, folder + "/" + name, name);
-			if begun.Failure? { return Some(begun.error); }
-			while true
-				decreases *
-			{
-				var isWanted := IsWanted();
-				if !isWanted { problem := Some(Disk.Other("not wanted any more")); break; }
-				var copied := Disk.Step(begun.value);
-				if copied.Failure? { problem := Some(copied.error); break; }
-				if copied.value == 0 { problem := None; break; }
+			var goesOn := watcher.GoesOn();
+			if !goesOn { return Success(false); }
+			var some :- Files.Pump(reader, writer);
+			if some == 0 { return Success(true); }
+			done := done + some;
+			var now := Milliseconds();
+			if now >= last + Patience {
+				last := now;
+				watcher.Tell(done);
 			}
-			var closed := Disk.Close(begun.value, keep := true);
-			if problem.None? && closed.Failure? { problem := Some(closed.error); }
 		}
+	}
+
+	// Puts a file into a zip, as it is: photos and videos do not get smaller. Links are left out.
+	method AddToZip(zip: Archive.ZipWriter, path: string, name: string, watcher: Watcher) returns (r: Result<bool, Files.Error>)
+		decreases *
+	{
+		var about :- Files.About(path);
+		if about.link.Some? { return Success(true); }
+		var reader :- Files.OpenBytes(path);
+		var entry := Archive.AddEntry(zip, name, Some(about.modified), compressed := false);
+		if entry.Failure? {
+			var _ := reader.Close();
+			return Failure(entry.error);
+		}
+		r := PumpAll(reader, entry.value, watcher);
+		var _ := reader.Close();
+		var closed := entry.value.Close();
+		if r.Success? && closed.Failure? { r := Failure(closed.error); }
 	}
 
 	// ---------------------------------------------------------------- saves
@@ -292,7 +306,7 @@ module Application.Engine {
 
 	// Copies a file into a folder, under its name or the next one that is free. What is there is never replaced.
 	// `engine` and `id`: whose progress this is.
-	class SaveTask extends Parallel.Task<()> {
+	class SaveTask extends Parallel.Task<()>, Watcher {
 		const engine: Engine
 		const id: string
 		const source: string
@@ -315,50 +329,44 @@ module Application.Engine {
 			ensures end.Saved? || end.SaveFailed? || end.Cancelled?
 			decreases *
 		{
-			var begun := OpenNew(source, folder, name);
-			if begun.Failure? { return Sharing.SaveFailed(WhyNotSaved(begun.error), 0); }
-			var (copying, path) := begun.value;
-			var total := Disk.SizeOfSource(copying);
-			var copied := Copy(copying, total);
-			var closed := Disk.Close(copying, keep := copied == Success(true));
+			var reader := Files.OpenBytes(source);
+			if reader.Failure? { return Sharing.SaveFailed(WhyNotSaved(reader.error), 0); }
+			var total := Files.Length(reader.value);
+			var id := id;
+			engine.Set((app: App) => app.(sharing := Sharing.SaveProgress(app.sharing, id, 0, total)));
+			var begun := OpenNew(folder, name);
+			if begun.Failure? {
+				var _ := reader.value.Close();
+				return Sharing.SaveFailed(WhyNotSaved(begun.error), total);
+			}
+			var (writer, path) := begun.value;
+			var copied := PumpAll(reader.value, writer, this);
+			var _ := reader.value.Close();
+			var closed := writer.Close();
+			if copied == Success(true) && closed.Success? { return Sharing.Saved(path, total); }
+			var _ := Files.Delete(path);
 			match copied {
-				case Failure(problem) => return Sharing.SaveFailed(WhyNotSaved(problem), total);
-				case Success(false) => return Sharing.Cancelled(false, total);
-				case Success(true) =>
-					if closed.Failure? { return Sharing.SaveFailed(WhyNotSaved(closed.error), total); }
-					return Sharing.Saved(path, total);
+				case Failure(error) => return Sharing.SaveFailed(WhyNotSaved(error), total);
+				case Success(isWhole) =>
+					return if isWhole && closed.Failure? then Sharing.SaveFailed(WhyNotSaved(closed.error), total) else Sharing.Cancelled(false, total);
 			}
 		}
 
-		// False: it was cancelled.
-		method Copy(copying: Disk.Copying, total: nat) returns (r: Result<bool, Disk.Problem>)
-			decreases *
-		{
+		method GoesOn() returns (goesOn: bool) {
+			var app := engine.Now();
+			return Sharing.WantsSave(app.sharing, id);
+		}
+
+		method Tell(done: nat) {
 			var id := id;
-			var done := 0;
-			var last := 0;
-			while true
-				decreases *
-			{
-				var app := engine.Now();
-				if !Sharing.WantsSave(app.sharing, id) { return Success(false); }
-				var now := Milliseconds();
-				if now >= last + Patience {
-					last := now;
-					engine.Set((app: App) => app.(sharing := Sharing.SaveProgress(app.sharing, id, done, total)));
-				}
-				var some :- Disk.Step(copying);
-				if some == 0 { return Success(true); }
-				done := done + some;
-			}
+			engine.Set((app: App) => app.(sharing := Sharing.SaveAt(app.sharing, id, done)));
 		}
 	}
 
-	function WhyNotSaved(problem: Disk.Problem): Sharing.SaveFailure {
-		match problem
-		case NotAllowed => Sharing.NotWritable
-		case NoRoom => Sharing.NoRoom
-		case _ => Sharing.Unknown
+	function WhyNotSaved(error: Files.Error): Sharing.SaveFailure {
+		if error.PermissionDenied? then Sharing.NotWritable
+		else if Files.IsFull(error) then Sharing.NoRoom
+		else Sharing.Unknown
 	}
 
 	// "name", then "name (2)", and so on.
@@ -366,19 +374,15 @@ module Application.Engine {
 		if attempt == 0 then name else var (stem, suffix) := Names.SplitName(name); Names.Numbered(stem, suffix, attempt + 1)
 	}
 
-	// Begins a copy under the first name that is free. Two that do this at the same time get two names.
-	method OpenNew(source: string, folder: string, name: string) returns (r: Result<(Disk.Copying, string), Disk.Problem>) {
-		var made := Files.CreateDirectory(folder);
-		if made.Failure? { return Failure(if made.error.PermissionDenied? then Disk.NotAllowed else Disk.Other("the folder cannot be made")); }
+	// A new file under the first name that is free. Two that do this at the same time get two names.
+	method OpenNew(folder: string, name: string) returns (r: Result<(Files.Writer, string), Files.Error>) {
+		var _ :- Files.CreateDirectory(folder);
 		for attempt := 0 to MostNames {
 			var path := folder + "/" + NumberedName(name, attempt);
-			var copying := Disk.StartCopy(source, path);
-			match copying {
-				case Success(copying) => return Success((copying, path));
-				case Failure(AlreadyThere) =>
-				case Failure(problem) => return Failure(problem);
-			}
+			var writer := Files.OpenNew(path, onlyMine := false);
+			if writer.Success? { return Success((writer.value, path)); }
+			if !writer.error.AlreadyExists? { return Failure(writer.error); }
 		}
-		return Failure(Disk.AlreadyThere);
+		return Failure(Files.AlreadyExists(folder + "/" + name));
 	}
 }

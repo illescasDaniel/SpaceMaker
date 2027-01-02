@@ -5,8 +5,8 @@ module Adapters.Host {
 	import Plus.Files
 	import Plus.Path
 	import Plus.Process
+	import Plus.Tcp
 	import Plus.Text
-	import Disk
 
 	datatype Places = Places(
 		home: string,
@@ -25,13 +25,25 @@ module Adapters.Host {
 		if own.None? { return Failure("there is no place for the data of this program"); }
 		var pictures := UserFolder("XDG_PICTURES_DIR", home.value, "Pictures");
 		var documents := UserFolder("XDG_DOCUMENTS_DIR", home.value, "Documents");
-		var library := Disk.RealPath(pictures + "/SpaceMakerLibrary");
-		var receive := Disk.RealPath(documents + "/SpaceMaker");
+		var library := RealPath(pictures + "/SpaceMakerLibrary");
+		var receive := RealPath(documents + "/SpaceMaker");
 		var tools := Env.Get("SPACEMAKER_TOOLS_DIR");
 		var data := own.value.data;
 		if tools.Some? && tools.value != "" { data := Path.Parent(tools.value).GetOr(data); }
 		return Success(Places(home.value, pictures, documents, library, receive, data,
 			if tools.Some? && tools.value != "" then tools.value else data + "/tools", own.value.cache + "/transfers"));
+	}
+
+	// The path without links, or as it is when they lead nowhere.
+	method RealPath(path: string) returns (resolved: string) {
+		var found := Files.RealPath(path);
+		return found.GetOr(path);
+	}
+
+	// Where phones in the same network find this machine.
+	method Address() returns (address: string) {
+		var lan := Tcp.LanAddress();
+		return lan.GetOr("127.0.0.1");
 	}
 
 	// The folder that the desktop names in a variable; the usual one when that is not there.
@@ -61,8 +73,8 @@ module Adapters.Host {
 		var trimmed := Text.Trim(typed);
 		var whole := if trimmed == "~" || Text.StartsWith(trimmed, "~/") then home + trimmed[1..] else trimmed;
 		if !Path.IsAbsolute(whole) || '\0' in whole { return None; }
-		var resolved := Disk.RealPath(whole);
-		return Some(resolved);
+		var resolved := Files.RealPath(whole);
+		return resolved.ToOption();
 	}
 
 	// Shows a file or a folder in the program that the desktop has for it. Does not wait for that program.

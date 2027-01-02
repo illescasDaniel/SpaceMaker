@@ -1,14 +1,12 @@
 // What the pages on the PC do: go from one screen to another, change the settings, start and stop the jobs.
 module Application.Screens {
 	import opened Std.Wrappers
-	import Plus.Clock
 	import Plus.Files
 	import Plus.Parallel
 	import Plus.Path
 	import Plus.Process
 	import Plus.Text
 	import Adapters.Adb
-	import Adapters.Disk
 	import Adapters.Host
 	import Domain.DevicePaths
 	import Domain.Jobs
@@ -21,7 +19,6 @@ module Application.Screens {
 	import Transfers
 	import UsbJob
 
-	const Glance := 20                    // milliseconds between two looks at the state
 	const MostWaiting := 300_000          // milliseconds for the last file of a job that was stopped
 	const NoLibrary := Wrong("choose a valid library folder")
 
@@ -78,9 +75,7 @@ module Application.Screens {
 		fileExtras: Option<seq<string>>,
 		usbFolder: Option<string>)
 
-	method ChangeSettings(engine: Engine, request: Request) returns (r: Result<(), Problem>)
-		decreases *
-	{
+	method ChangeSettings(engine: Engine, request: Request) returns (r: Result<(), Problem>) {
 		var app := engine.Now();
 		var library, phone, folders := app.settings.library, None, None;
 		if !IsBusy(app) {
@@ -126,23 +121,11 @@ module Application.Screens {
 	// ---------------------------------------------------------------- jobs
 
 	// Waits until a job that was stopped has finished its last file.
-	method WaitForEnd(engine: Engine, which: Which)
-		decreases *
-	{
-		var begun := Milliseconds();
-		while true
-			decreases *
-		{
-			var app := engine.Now();
-			var now := Milliseconds();
-			if (!JobOf(app, which).working && JobOf(app, which).inFlight == 0) || now > begun + MostWaiting { return; }
-			Clock.Sleep(Glance);
-		}
+	method WaitForEnd(engine: Engine, which: Which) {
+		var _, _ := engine.cell.WaitUntil((app: App) => !JobOf(app, which).working && JobOf(app, which).inFlight == 0, MostWaiting);
 	}
 
-	method StopJob(engine: Engine, which: Which)
-		decreases *
-	{
+	method StopJob(engine: Engine, which: Which) {
 		engine.Set((app: App) => if which.Photos? then StopPhotos(app) else app.(files := Jobs.Stop(app.files)));
 		WaitForEnd(engine, which);
 	}
@@ -155,9 +138,7 @@ module Application.Screens {
 		engine.Set((app: App) => WithJob(app, which, Jobs.Resume(JobOf(app, which))));
 	}
 
-	method StartThePhotos(engine: Engine) returns (r: Result<(), Problem>)
-		decreases *
-	{
+	method StartThePhotos(engine: Engine) returns (r: Result<(), Problem>) {
 		var app := engine.Now();
 		var s := app.settings;
 		if s.library == "" { return Failure(NoLibrary); }
@@ -198,7 +179,7 @@ module Application.Screens {
 		var errand := engine.Change((app: App) => StartFiles(app, target));
 		if errand.None? { return Success(()); }
 		var made := Files.CreateDirectory(target);
-		var canWrite := Disk.CanWriteTo(target);
+		var canWrite := Files.CanWriteTo(target);
 		if made.Failure? || !canWrite {
 			engine.Set((app: App) => JobEnded(app, State.Files, "Cannot use destination folder: " + target));
 		} else {
@@ -215,7 +196,7 @@ module Application.Screens {
 	{
 		var app := engine.Now();
 		if (screen.PhotoBackup? || screen.UsbPhotoBackup?) && app.settings.library == "" { return Failure(NoLibrary); }
-		Take(engine.moving);
+		engine.moving.Take();
 		Transfers.Leave(engine);
 		if !screen.UsbFileTransfer? { StopJob(engine, State.Files); }
 		StopJob(engine, Photos);
@@ -223,6 +204,6 @@ module Application.Screens {
 		r := Success(());
 		if screen.PhotoBackup? { r := StartThePhotos(engine); }
 		if screen.Transfers? { r := Transfers.Begin(engine); }
-		GiveBack(engine.moving);
+		engine.moving.GiveBack();
 	}
 }

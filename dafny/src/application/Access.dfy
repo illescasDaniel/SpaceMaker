@@ -15,9 +15,7 @@ module Application.Access {
 
 	const Shortest := 4
 
-	method SetPasscode(engine: Engine, passcode: string) returns (r: Result<(), Problem>)
-		decreases *
-	{
+	method SetPasscode(engine: Engine, passcode: string) returns (r: Result<(), Problem>) {
 		if |passcode| < Shortest { return Failure(Wrong("passcode must be at least 4 characters")); }
 		var salt := Random.Bytes(Store.SaltLength);
 		var hash := Scrypt.Hash(passcode, salt);
@@ -26,18 +24,13 @@ module Application.Access {
 		return if changed.Failure? then Failure(Broken(changed.error)) else Success(());
 	}
 
-	method ClearPasscode(engine: Engine) returns (r: Result<(), Problem>)
-		decreases *
-	{
+	method ClearPasscode(engine: Engine) returns (r: Result<(), Problem>) {
 		var changed := engine.ChangeLock(None);
 		return if changed.Failure? then Failure(Broken(changed.error)) else Success(());
 	}
 
-	// In a time that does not tell where they differ.
-	predicate IsSame(a: string, b: string) { Hash.SameSecret(Utf8.Encode(a), Utf8.Encode(b)) }
-
 	predicate HasLogin(app: App, login: Option<string>) {
-		app.security.lock.Some? && login.Some? && IsSame(login.value, app.security.lock.value.login)
+		app.security.lock.Some? && login.Some? && Hash.SameText(app.security.lock.value.login, login.value)
 	}
 
 	datatype Guess = ByPasscode(passcode: string) | ByLink(token: string)
@@ -68,7 +61,7 @@ module Application.Access {
 
 	method IsRight(lock: Lock, guess: Guess) returns (isRight: bool) {
 		match guess {
-			case ByLink(token) => return IsSame(token, lock.link);
+			case ByLink(token) => return Hash.SameText(lock.link, token);
 			case ByPasscode(passcode) =>
 				var hash := Scrypt.Hash(passcode, lock.salt);
 				return Hash.SameSecret(hash, lock.hash);

@@ -2,9 +2,9 @@
 // of something that is not going on.
 module Web.Snapshot {
 	import opened Std.Wrappers
+	import Plus.Files
 	import Plus.Format
 	import Plus.Json
-	import Adapters.Disk
 	import Adapters.Host
 	import Application.Engine
 	import Application.Library
@@ -165,11 +165,17 @@ module Web.Snapshot {
 
 	method Count(library: string) returns (counts: Counts) {
 		if library == "" { return Counts(0, 0, 0, 0, 0, 0); }
-		var originals, _ := Disk.CountBelow(Library.Originals(library), [], SkippedFolders);
-		var processed, _ := Disk.CountBelow(Library.Processed(library), [], SkippedFolders);
-		var error, errorImages := Disk.CountBelow(library + "/error", ImageExtensions, SkippedFolders);
-		var invalid, invalidImages := Disk.CountBelow(library + "/invalid", ImageExtensions, SkippedFolders);
-		return Counts(originals, processed, error, invalid, errorImages, invalidImages);
+		var originals := Measure(Library.Originals(library));
+		var processed := Measure(Library.Processed(library));
+		var error := Measure(library + "/error");
+		var invalid := Measure(library + "/invalid");
+		return Counts(originals.files, processed.files, error.files, invalid.files, error.matching, invalid.matching);
+	}
+
+	// Nothing, when there is no such folder.
+	method Measure(folder: string) returns (measured: Files.Measured) {
+		var found := Files.Measure(folder, ImageExtensions, SkippedFolders);
+		return found.GetOr(Files.Measured(0, 0, 0, 0));
 	}
 
 	function CountsJson(counts: Counts): Json.Json {
@@ -197,13 +203,13 @@ module Web.Snapshot {
 		}
 
 		method Paint(app: App) returns (json: Json.Json) {
-			var host := Disk.LanAddress();
+			var host := Host.Address();
 			var counts := Count(app.settings.library);
 			var items := Rows(app, true, places.home);
 			var saves := Saves(app, app.preferences.saveFolder.GetOr(places.receive));
-			var received, _ := Disk.CountBelow(UsbFolder(app), [], []);
+			var received := Measure(UsbFolder(app));
 			return Json.Object(
-				SettingsPart(app) + JobsPart(app, counts) + SessionsPart(app, host, items, saves) + UsbPart(app, received > 0) + StaticPart());
+				SettingsPart(app) + JobsPart(app, counts) + SessionsPart(app, host, items, saves) + UsbPart(app, received.files > 0) + StaticPart());
 		}
 
 		function UsbFolder(app: App): string { app.preferences.usbFolder.GetOr(places.receive) }

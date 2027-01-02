@@ -11,7 +11,6 @@ module Web.Api {
 	import Plus.Path
 	import Plus.Text
 	import Plus.Utf8
-	import Adapters.Disk
 	import Adapters.Host
 	import Application.Access
 	import Application.Engine
@@ -146,15 +145,15 @@ module Web.Api {
 					var counts := Snapshot.Count(app.settings.library);
 					return JsonResponse(200, Snapshot.CountsJson(counts));
 				case "/api/gallery/qr.svg" =>
-					var host := Disk.LanAddress();
+					var host := Host.Address();
 					response := Answers.QrCode(Snapshot.Link(app, host, port, "/gallery"));
 				case "/api/extract/upload-qr.svg" =>
 					if !IsUploadToken(app, token) { return Answers.Detail(404, "upload session not active"); }
-					var host := Disk.LanAddress();
+					var host := Host.Address();
 					response := Answers.QrCode(Snapshot.Link(app, host, port, "/upload?t=" + token));
 				case "/api/transfer/qr.svg" =>
 					if !IsSharing(app, token) { return Answers.Detail(404, "transfer session not active"); }
-					var host := Disk.LanAddress();
+					var host := Host.Address();
 					response := Answers.QrCode(Snapshot.SharingLink(app, host, port));
 				case "/api/upload/session" => return UploadSession(app, token);
 				case "/api/transfer/session" => response := TransferSession(app, token, isDesktop);
@@ -183,7 +182,7 @@ module Web.Api {
 		}
 
 		method ServerInfo(app: App) returns (response: Response) {
-			var host := Disk.LanAddress();
+			var host := Host.Address();
 			var isReachable := isOpen && host != "127.0.0.1";
 			return JsonResponse(200, Json.Object([
 				("host", Json.String(host)), ("port", Json.OfInt(port)),
@@ -430,9 +429,7 @@ module Web.Api {
 
 		// ------------------------------------------------ PUT and DELETE
 
-		method Put(request: Request) returns (response: Response)
-			decreases *
-		{
+		method Put(request: Request) returns (response: Response) {
 			if request.path !in ["/api/settings", "/api/network-passcode", "/api/transfer/save-settings"] {
 				return Answers.Detail(404, "Not Found");
 			}
@@ -464,9 +461,7 @@ module Web.Api {
 			return PasscodeStatus(app);
 		}
 
-		method Delete(request: Request) returns (response: Response)
-			decreases *
-		{
+		method Delete(request: Request) returns (response: Response) {
 			match request.path {
 				case "/api/extract/extras" =>
 					engine.Set((app: App) => WithPhotoExtras(app, []));

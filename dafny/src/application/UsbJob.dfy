@@ -2,13 +2,11 @@
 module Application.UsbJob {
 	import opened Std.Wrappers
 	import Plus.Buffers
-	import Plus.Clock
 	import Plus.Files
 	import Plus.Format
 	import Plus.Parallel
 	import Plus.Path
 	import Adapters.Adb
-	import Adapters.Disk
 	import Domain.DevicePaths
 	import Domain.Jobs
 	import opened Engine
@@ -76,6 +74,8 @@ module Application.UsbJob {
 			return Success(());
 		}
 
+		static const LongWait := 60_000           // milliseconds; then it looks again
+
 		// Waits while the job is paused. False: it was stopped.
 		method WaitForTurn() returns (goesOn: bool)
 			decreases *
@@ -87,7 +87,7 @@ module Application.UsbJob {
 				var turn := engine.Quietly((app: App) => NextFile(app, which));
 				if turn.Go? { return true; }
 				if turn.End? { return false; }
-				Clock.Sleep(Breath);
+				var _, _ := engine.cell.WaitUntil((app: App) => !Jobs.Next(JobOf(app, which)).1.Wait?, LongWait);
 			}
 		}
 
@@ -130,8 +130,8 @@ module Application.UsbJob {
 			if place.None? { return Success(false); }
 			var folder := if errand.which.Photos? then Library.Originals(errand.target) else errand.target;
 			var target := folder + "/" + place.value;
-			var here := Disk.SizeOf(target);
-			if here.Some? {
+			var here := Files.Size(target);
+			if here.Success? {
 				var onPhone := SizeOnPhone(file);
 				if Jobs.IsHere(onPhone, here.value) { return Success(true); }
 			}
@@ -154,7 +154,7 @@ module Application.UsbJob {
 				}
 			}
 			var moved := Library.Replace(temporary, target);
-			if moved.Failure? { return Failure(target + ": " + Disk.Describe(moved.error)); }
+			if moved.Failure? { return Failure(target + ": " + Files.Describe(moved.error)); }
 			if errand.moves && Jobs.MayDeleteSource(onPhone, arrived) {
 				var deleted := Adb.Delete(Adb.Local, errand.phone.id, file.path);
 				if deleted.Failure? {

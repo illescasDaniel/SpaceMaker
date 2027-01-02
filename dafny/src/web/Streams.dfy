@@ -265,9 +265,9 @@ module Web.Streams {
 					// Two files for one place: none of them is dropped silently.
 					var isTaken := Files.Exists(path);
 					if isTaken { return Some(Answers.Detail(400, InvalidPath)); }
-					var isMade := Library.MakeFolderOf(path);
-					if !isMade {
-						var response := NotStaged(staging, Transfer.NotSaved(Files.NotADirectory(path)));
+					var made := Library.MakeFolderOf(path);
+					if made.Failure? {
+						var response := NotStaged(staging, Transfer.NotSaved(made.error));
 						return Some(response);
 					}
 					var size := form.SaveTo(path, MostFileBytes);
@@ -302,7 +302,7 @@ module Web.Streams {
 	class Waiting extends Transfers.Patient {
 		const stream: Server.Stream
 		constructor (stream: Server.Stream) { this.stream := stream; }
-		method Wait(milliseconds: nat) returns (isThere: bool) { isThere := stream.Wait(milliseconds); }
+		method IsThere() returns (isThere: bool) { isThere := stream.Wait(0); }
 	}
 
 	class Downloads extends Server.StreamHandler {
@@ -351,9 +351,7 @@ module Web.Streams {
 		const guard: Guarded
 		constructor (engine: Engine.Engine, guard: Guarded) { this.engine, this.guard := engine, guard; }
 
-		method Refuse(request: Request, parameters: Router.Parameters) returns (refusal: Option<Response>)
-			decreases *
-		{
+		method Refuse(request: Request, parameters: Router.Parameters) returns (refusal: Option<Response>) {
 			var app := engine.Now();
 			refusal := guard.Refusal(app, request);
 			if refusal.None? && !Guard.IsDesktop(request) { refusal := Some(Answers.Detail(403, "desktop-only")); }

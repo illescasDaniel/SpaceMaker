@@ -104,8 +104,8 @@ module SpaceMaker {
 		var lock, wasDamaged := Store.ReadLock(places.data);
 		var first := State.Initial(places.defaultLibrary, preferences, State.Security(lock, wasDamaged, Passcode.Attempts([])));
 		var cell := Shared.Create<State.App>((app: State.App) => app.Valid(), first);
-		var writing := Shared.NewVariable(false);
-		var moving := Shared.NewVariable(false);
+		var writing := Shared.NewLock();
+		var moving := Shared.NewLock();
 		var rooms := WebSocket.NewRooms();
 		var painter := new Snapshot.Painter(places, port, version);
 		engine := new Engine.Engine(cell, writing, moving, rooms, places, painter, Log.Log());
