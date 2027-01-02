@@ -1,0 +1,9 @@
+.dafny-plus
+.dafny-native/
+bin/
+deps/
+dfyconfig.toml
+lemmata.lock
+# C# that `dafny-plus test` leaves beside the sources
+src/**/*.cs
+!src/**/*Externs.cs

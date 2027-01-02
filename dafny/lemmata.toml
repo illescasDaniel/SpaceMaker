@@ -1,0 +1,24 @@
+[package]
+name = "spacemaker"
+version = "0.1.0"
+preferredTarget = "cs"
+
+[toolchain]
+dafny = ">= 4.11.0"
+
+[source]
+to_export = ["src/**/*.dfy"]
+not_exported = ["tests/**/*.dfy"]
+
+[test.source]
+include = ["tests/**/*.dfy"]
+
+[options]
+standard-libraries = true
+unicode-char = true
+
+[dependencies]
+plus-http-server = { path = ".dafny-plus/packages/plus-http-server" }
+plus-http = { path = ".dafny-plus/packages/plus-http" }
+plus-sys = { path = ".dafny-plus/packages/plus-sys" }
+plus-core = { path = ".dafny-plus/packages/plus-core" }
