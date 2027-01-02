@@ -8,6 +8,7 @@ module Adapters.Store {
 	import Plus.Hash
 	import Plus.Hex
 	import Plus.Json
+	import Plus.Path
 	import Plus.Text
 	import Plus.Utf8
 	import opened Domain.Kept
@@ -48,8 +49,14 @@ module Adapters.Store {
 		case _ => None
 	}
 
+	// Only a whole path says which folder it is.
+	function FolderAt(fields: Fields, name: string): Option<string> {
+		var folder := TextAt(fields, name);
+		if folder.Some? && Path.IsAbsolute(folder.value) then folder else None
+	}
+
 	function PreferencesOf(fields: Fields): Preferences {
-		Preferences(TextAt(fields, SaveFolder), TextAt(fields, UsbFolder),
+		Preferences(FolderAt(fields, SaveFolder), FolderAt(fields, UsbFolder),
 			Json.Get(fields, AutoSave) != Some(Json.Bool(false)),
 			TextAt(fields, UploadPolicy) != Some(OnlyThePc))
 	}
@@ -107,17 +114,17 @@ module Adapters.Store {
 		case _ => None
 	}
 
-	// A file that cannot be read is a passcode that nobody knows: it is deleted, and the user is told.
+	// Without a usable file there is no passcode. When there is a file all the same, the user has to know.
 	method ReadLock(data: string) returns (lock: Option<Lock>, wasDamaged: bool) {
+		var isThere := Files.Exists(data + "/" + LockFile);
+		if !isThere { return None, false; }
 		var fields := ReadObject(data + "/" + LockFile);
-		if fields == Success([]) { return None, false; }
 		if fields.Success? {
 			var salt := BytesAt(fields.value, "salt", SaltLength);
 			var hash := BytesAt(fields.value, "hash", KeyLength);
 			var secret := BytesAt(fields.value, "secret", KeyLength);
 			if salt.Some? && hash.Some? && secret.Some? { return Some(LockOf(salt.value, hash.value, secret.value)), false; }
 		}
-		var _ := Files.Delete(data + "/" + LockFile);
 		return None, true;
 	}
 

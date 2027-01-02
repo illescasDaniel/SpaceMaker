@@ -159,7 +159,8 @@ module Web.Snapshot {
 
 	datatype Counts = Counts(originals: nat, processed: nat, error: nat, invalid: nat, errorImages: nat, invalidImages: nat)
 
-	const ImageExtensions: seq<string> := [".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif", ".avif", ".bmp", ".tif", ".tiff", ".dng"]
+	// The same as in domain/media.py, without a dot.
+	const ImageExtensions: seq<string> := ["arw", "avif", "cr2", "cr3", "dng", "heic", "heif", "jpeg", "jpg", "jxl", "nef", "nrw", "orf", "pef", "png", "raf", "rw2", "sr2", "srf", "srw", "tiff", "webp"]
 	const SkippedFolders: seq<string> := [".thumbs", "thumbs", ".thumbnails"]
 
 	method Count(library: string) returns (counts: Counts) {
