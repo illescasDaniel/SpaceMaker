@@ -77,6 +77,17 @@ module Application.State {
 		if app.news == Telling(true) then (app.(news := Telling(false)), true) else (app.(news := Told), false)
 	}
 
+	const Breath: nat := 100               // milliseconds between two messages to the pages, at least
+	const LongestBreath: nat := 2000
+
+	// How long to wait after a message that took `spent` milliseconds to make, so that making them takes at most a fifth of
+	// the time. A message counts the files of the library, which takes long when there are many, or when the disk is slow.
+	function Rest(spent: nat): (r: nat)
+		ensures Breath <= r <= LongestBreath
+	{
+		if 4 * spent <= Breath then Breath else if 4 * spent >= LongestBreath then LongestBreath else 4 * spent
+	}
+
 	// ---------------------------------------------------------------- settings
 
 	datatype Wanted = Wanted(

@@ -7,6 +7,8 @@
 //   - Zips and saves start in one place, `Dispatch`, which counts them.
 module Domain.Sharing {
 	import opened Std.Wrappers
+	import opened Std.BoundedInts
+	import Plus.Buffers
 	import opened Names
 
 	datatype Origin = Pc | Phone
@@ -101,15 +103,26 @@ module Domain.Sharing {
 
 	// ---------------------------------------------------------------- looking
 
-	// The first item with the property, or none.
+	// The first item with the property, or none. Every step looks through the list with this, while all others wait.
 	function Find(items: seq<Item>, p: Item -> bool): (r: Option<nat>)
 		ensures r.Some? ==> r.value < |items| && p(items[r.value])
 		ensures r.None? ==> forall i | 0 <= i < |items| :: !p(items[i])
 	{
 		FindFrom(items, p, 0)
+	} by method {
+		var n := Buffers.Size(items);
+		for i: uint32 := 0 to n
+			invariant forall j | 0 <= j < i as int :: !p(items[j])
+			invariant FindFrom(items, p, i as nat) == FindFrom(items, p, 0)
+		{
+			if p(items[i]) {
+				return Some(i as nat);
+			}
+		}
+		return None;
 	}
 
-	function {:tailrecursion} FindFrom(items: seq<Item>, p: Item -> bool, i: nat): (r: Option<nat>)
+	ghost function FindFrom(items: seq<Item>, p: Item -> bool, i: nat): (r: Option<nat>)
 		requires i <= |items|
 		requires forall j | 0 <= j < i :: !p(items[j])
 		ensures r.Some? ==> r.value < |items| && p(items[r.value])

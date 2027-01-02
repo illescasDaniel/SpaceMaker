@@ -45,6 +45,20 @@ module SharingTests {
 		if item.Some? then item.value.name else ""
 	}
 
+	method {:test} test_given_several_items_with_a_property_when_looking_then_the_first_and_none_when_there_is_none() {
+		var w := Add(Session(), Upload("a", "a.jpg"), false);
+		w := Add(w, Upload("b", "b.jpg"), false);
+		w := Add(w, Upload("c", "c.jpg"), true);
+		w := Add(w, Upload("d", "d.jpg"), true);
+		expect w.session.Some?;
+		var items := w.session.value.items;
+		expect Find(items, (item: Item) => item.save.Queued?) == Some(2);
+		expect Find(items, (item: Item) => item.id == "a") == Some(0);
+		expect Find(items, (item: Item) => item.id == "d") == Some(3);
+		expect Find(items, (item: Item) => item.id == "e") == None;
+		expect Find([], (item: Item) => true) == None;
+	}
+
 	method {:test} test_given_no_session_when_adding_then_ended() {
 		var (w, placed) := Place(Nothing, Upload("t1", "a"), map[], true);
 		expect placed == Ended && w == Nothing;

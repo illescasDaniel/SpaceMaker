@@ -27,7 +27,6 @@ module Application.Engine {
 
 	const Margin: nat := 64 * 1024 * 1024             // stays free on a disk when a zip is made
 	const Patience := 250                             // milliseconds between two reports of progress
-	const Breath := 100                               // milliseconds between two messages to the pages
 
 	class Engine {
 		const cell: AppCell
@@ -88,11 +87,15 @@ module Application.Engine {
 			var _ := Change((app: App) => (step(app), ()));
 		}
 
-		// The state as it is now, for all pages.
+		// The state as it is now, for all pages. Without a page nothing is made: one that comes reads the state after it has
+		// joined, so it misses nothing.
 		method Tell() {
 			var app := Quietly((app: App) => (BeginTelling(app), app));
-			var message := Message(app);
-			rooms.Send(message);
+			var pages := rooms.Count();
+			if pages > 0 {
+				var message := Message(app);
+				rooms.Send(message);
+			}
 		}
 
 		method Message(app: App) returns (message: WebSocket.Frame) {
@@ -157,8 +160,10 @@ module Application.Engine {
 			while again
 				decreases *
 			{
+				var begun := Milliseconds();
 				engine.Tell();
-				Clock.Sleep(Breath);
+				var ended := Milliseconds();
+				Clock.Sleep(Rest(if ended > begun then ended - begun else 0));
 				again := engine.Quietly(EndTelling);
 			}
 			return ();

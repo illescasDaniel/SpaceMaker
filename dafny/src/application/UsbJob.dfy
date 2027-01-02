@@ -110,8 +110,11 @@ module Application.UsbJob {
 			for i := 0 to |extras|
 				invariant files.Valid() && fresh(files.Own())
 			{
-				if IsWanted(which, extras[i]) && DevicePaths.WithoutStorageRoot(extras[i]) !in seen {
-					files.Put(Found(extras[i], 0));
+				var (path, size) := extras[i];
+				var place := DevicePaths.WithoutStorageRoot(path);
+				if IsWanted(which, path) && place !in seen {
+					files.Put(Found(path, size));
+					seen := seen + {place};          // an extra can be there twice: as a file, and in its folder
 				}
 			}
 			var all := files.Contents();

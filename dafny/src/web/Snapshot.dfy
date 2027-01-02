@@ -2,6 +2,8 @@
 // of something that is not going on.
 module Web.Snapshot {
 	import opened Std.Wrappers
+	import opened Std.BoundedInts
+	import Plus.Buffers
 	import Plus.Files
 	import Plus.Format
 	import Plus.Json
@@ -116,12 +118,16 @@ module Web.Snapshot {
 	method Rows(app: App, forPc: bool, home: string) returns (rows: Json.Json) {
 		if app.sharing.session.None? { return Json.Array([]); }
 		var items := app.sharing.session.value.items;
-		var made: seq<Json.Json> := [];
-		for i := 0 to |items| {
+		var count := Buffers.Size(items);
+		var made := new Buffers.Buffer<Json.Json>();
+		for i: uint32 := 0 to count
+			invariant made.Valid() && fresh(made.Own())
+		{
 			var isThere := Transfers.IsThere(items[i]);
-			made := made + [Row(items[i], isThere, app.sharing.building, forPc, home)];
+			made.Put(Row(items[i], isThere, app.sharing.building, forPc, home));
 		}
-		return Json.Array(made);
+		var all := made.Contents();
+		return Json.Array(all);
 	}
 
 	// ---------------------------------------------------------------- saves
@@ -139,20 +145,25 @@ module Web.Snapshot {
 	}
 
 	method Saves(app: App, folder: string) returns (saves: Json.Json) {
-		var waiting: seq<Json.Json> := [];
-		var rows: seq<(string, Json.Json)> := [];
+		var waiting := new Buffers.Buffer<Json.Json>();
+		var rows := new Buffers.Buffer<(string, Json.Json)>();
 		if app.sharing.session.Some? {
 			var items := app.sharing.session.value.items;
-			for i := 0 to |items| {
-				if Sharing.IsWaiting(items[i]) { waiting := waiting + [Str(items[i].id)]; }
+			var count := Buffers.Size(items);
+			for i: uint32 := 0 to count
+				invariant waiting.Valid() && fresh(waiting.Own()) && rows.Valid() && fresh(rows.Own())
+			{
+				if Sharing.IsWaiting(items[i]) { waiting.Put(Str(items[i].id)); }
 				if !items[i].save.NotSaved? && !items[i].save.Waiting? {
 					var path := Transfers.SavedPath(items[i], folder);
-					rows := rows + [(items[i].id, SaveRow(items[i].save, path.Some?))];
+					rows.Put((items[i].id, SaveRow(items[i].save, path.Some?)));
 				}
 			}
 		}
+		var allWaiting := waiting.Contents();
+		var allRows := rows.Contents();
 		return Object([("folder", Str(folder)), ("auto_download", Flag(app.preferences.autoSave)),
-			("waiting", Json.Array(waiting)), ("items", Object(rows))]);
+			("waiting", Json.Array(allWaiting)), ("items", Object(allRows))]);
 	}
 
 	// ---------------------------------------------------------------- the library
@@ -176,6 +187,35 @@ module Web.Snapshot {
 	method Measure(folder: string) returns (measured: Files.Measured) {
 		var found := Files.Measure(folder, ImageExtensions, SkippedFolders);
 		return found.GetOr(Files.Measured(0, 0, 0, 0));
+	}
+
+	const Deepest: nat := 100               // folders inside of folders that are looked into
+
+	// Whether there is a file in a folder or below it, as Files.Measure counts them: links are not followed. It stops at the
+	// first file, and reads no folder that it does not need: the folder with everything that a phone had is large.
+	method HasFile(folder: string, depth: nat := Deepest) returns (has: bool)
+		decreases depth
+	{
+		var listed := Files.List(folder);
+		if listed.Failure? { return false; }
+		var names := listed.value;
+		var folders := new Buffers.Buffer<string>();
+		for i := 0 to |names|
+			invariant folders.Valid() && fresh(folders.Own())
+		{
+			var about := Files.About(folder + "/" + names[i]);
+			if about.Success? && about.value.link.None? {
+				if !about.value.isDirectory && !about.value.isOther { return true; }
+				if about.value.isDirectory { folders.Put(folder + "/" + names[i]); }
+			}
+		}
+		if depth == 0 { return false; }
+		var inside := folders.Contents();
+		for i := 0 to |inside| {
+			has := HasFile(inside[i], depth - 1);
+			if has { return true; }
+		}
+		return false;
 	}
 
 	function CountsJson(counts: Counts): Json.Json {
@@ -207,10 +247,14 @@ module Web.Snapshot {
 			var counts := Count(app.settings.library);
 			var items := Rows(app, true, places.home);
 			var saves := Saves(app, app.preferences.saveFolder.GetOr(places.receive));
-			var received := Measure(UsbFolder(app));
+			var showsFolder := HasCopied(app);
+			if !showsFolder { showsFolder := HasFile(UsbFolder(app)); }
 			return Json.Object(
-				SettingsPart(app) + JobsPart(app, counts) + SessionsPart(app, host, items, saves) + UsbPart(app, received.files > 0) + StaticPart());
+				SettingsPart(app) + JobsPart(app, counts) + SessionsPart(app, host, items, saves) + UsbPart(app, showsFolder) + StaticPart());
 		}
+
+		// Whether the last file transfer brought something.
+		static predicate HasCopied(app: App) { (app.files.phase.Done? || app.files.phase.Stopped?) && app.files.completed > 0 }
 
 		function UsbFolder(app: App): string { app.preferences.usbFolder.GetOr(places.receive) }
 
@@ -270,18 +314,18 @@ module Web.Snapshot {
 					("items", items)])
 		}
 
-		function UsbPart(app: App, hasFiles: bool): seq<(string, Json.Json)> {
+		// `showsFolder`: something was copied, or there are files in the folder from before.
+		function UsbPart(app: App, showsFolder: bool): seq<(string, Json.Json)> {
 			var s, folder := app.settings, UsbFolder(app);
 			var canBrowse := s.screen.UsbFileTransfer? && !s.connection.Wifi? && s.phone.Some?;
 			var available := if canBrowse && s.foldersOnPhone.Some? then Texts(s.foldersOnPhone.value) else Json.Null;
-			var hasCopied := (app.files.phase.Done? || app.files.phase.Stopped?) && app.files.completed > 0;
 			[("documents_receive_root", Str(places.receive)),
 				("documents_receive_root_display", Str(Host.DisplayFolder(places.receive, places.home))),
 				("usb_transfer_destination", Str(folder)),
 				("usb_transfer_destination_display", Str(Host.Display(folder, places.home))),
 				("usb_transfer_destination_default", Str(Host.Display(places.receive, places.home))),
 				("usb_transfer_destination_custom", Flag(folder != places.receive)),
-				("usb_transfer_show_open_folder", Flag(hasCopied || hasFiles)),
+				("usb_transfer_show_open_folder", Flag(showsFolder)),
 				("usb_transfer_iphone_limit", Flag(s.connection.Iphone?)),
 				("usb_transfer_available_folders", available),
 				("usb_transfer_browse", Object([("picker_available", Flag(canBrowse)), ("available_folders", available),

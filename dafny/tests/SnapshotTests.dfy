@@ -10,6 +10,7 @@ module SnapshotTests {
 	import Plus.Files
 	import Plus.Json
 	import Plus.Path
+	import Plus.Process
 	import Plus.Text
 
 	const Home := "/home/u"
@@ -102,6 +103,35 @@ module SnapshotTests {
 		expect UploadLink(app.(photos := Jobs.Pause(app.photos)), "h", 80).Some?;
 		expect UploadLink(StopPhotos(app), "h", 80) == None;
 		expect UploadLink(app.(photos := Jobs.Finish(app.photos, true)), "h", 80) == None;
+	}
+
+	method Make(folder: string) {
+		var made := Files.CreateDirectory(folder);
+		expect made.Success?, folder;
+	}
+
+	method {:test} test_given_a_folder_when_asked_for_a_file_then_one_at_any_depth_counts_and_folders_and_links_do_not() {
+		var made := Files.MakeTemporary();
+		expect made.Success?;
+		var folder := made.value;
+		var none := HasFile(folder + "/missing");
+		var empty := HasFile(folder);
+		Make(folder + "/a/b/c");
+		Make(folder + "/z");
+		var onlyFolders := HasFile(folder);
+		var linked := Process.Run("ln", ["-s", "/etc/hostname", folder + "/a/link"], Process.Defaults);
+		expect linked.Success?;
+		var onlyLinks := HasFile(folder);
+		expect !none && !empty && !onlyFolders && !onlyLinks;
+		var written := Files.WriteText(folder + "/a/b/c/photo.jpg", "");
+		expect written.Success?;
+		var deep := HasFile(folder);
+		var tooDeep := HasFile(folder, 2);
+		var justDeepEnough := HasFile(folder, 3);
+		expect deep && !tooDeep && justDeepEnough;
+		written := Files.WriteText(folder + "/first.txt", "x");
+		var atTheTop := HasFile(folder, 0);
+		expect written.Success? && atTheTop;
 	}
 
 	method {:test} test_given_broken_photos_when_counting_then_images_are_told_from_the_rest() {

@@ -54,6 +54,14 @@ module StateTests {
 		Explore(World(Fresh0(), Teller.Idle, 0, 0), 11);
 	}
 
+	method {:test} test_given_the_time_a_message_took_when_resting_then_four_times_as_long_within_the_limits() {
+		var cases := [(0, 100), (3, 100), (25, 100), (26, 104), (84, 336), (499, 1996), (500, 2000), (60_000, 2000)];
+		for i := 0 to |cases| {
+			var rest := Rest(cases[i].0);
+			expect rest == cases[i].1, rest;
+		}
+	}
+
 	// A Wi-Fi backup that runs, with the token "tok".
 	function Receiving(): App { StartPhotos(Fresh0(), "tok").0 }
 

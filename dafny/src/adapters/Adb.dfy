@@ -622,10 +622,11 @@ module Adapters.Adb {
 	}
 
 	// The files that the extras stand for. `candidates` says where an extra can be; the first that is there counts.
+	// The files of a folder come with their sizes, as SizesBelow tells them; an extra that is a file has 0: nobody asked.
 	method FilesOfExtras(server: Server, id: string, extras: seq<string>, candidates: string -> seq<string>)
-		returns (r: Result<seq<string>, Error>)
+		returns (r: Result<seq<(string, nat)>, Error>)
 	{
-		var found := new Buffer<string>();
+		var found := new Buffer<(string, nat)>();
 		for i := 0 to |extras|
 			invariant found.Valid() && fresh(found.Own())
 		{
@@ -638,18 +639,18 @@ module Adapters.Adb {
 				var output :- Run(server, id, KindCommand(path), ShellTime);
 				var kind := Text.Trim(output);
 				if kind == "file" {
-					found.Put(path);
+					found.Put((path, 0));
 					break;
 				}
 				if kind == "dir" {
-					var names :- Find(server, id, [path]);
-					found.PutAll(names);
+					var files :- SizesBelow(server, id, [path]);
+					found.PutAll(files);
 					break;
 				}
 			}
 		}
 		var all := found.Contents();
-		return Success(SortedPaths(all));
+		return Success(SortedSizes(all));
 	}
 
 	// 0 when the phone does not say.
