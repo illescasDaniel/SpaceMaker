@@ -25,12 +25,14 @@ Hexagonal, as in the Python code. Imports only go down.
 |---|---|---|
 | `src/domain` | rules and state as datatypes and functions, with proofs | none |
 | `src/application` | the whole state (`App`), each event as a pure step `App -> (App, commands)`, and the workers that do the commands | through adapters |
-| `src/adapters` | disk, ADB, preferences, passcode file, HTTP, snapshot JSON | yes |
-| `src/Main.dfy` | puts it together | |
+| `src/adapters` | this machine and its folders, ADB, preferences, the passcode file | yes |
+| `src/web` | HTTP: who may ask what (`Guard`), routes that answer with JSON (`Api`), what is sent and received in pieces (`Streams`), the state as the pages want it (`Snapshot`), the pages themselves (`Pages`) | through the application |
+| `src/Main.dfy` | reads the options, and puts it together | |
 
 **One state, one cell.** All state that requests share is one immutable `App` in one `Plus.Shared.Cell`. A request or a worker
-changes it with a pure step, and the step returns what is to be done (`StartZip`, `StartSave`, `Publish`, ...). There are no
-locks to take in the right order, and a rule proved for the steps holds for the server.
+changes it with a pure step, and the step returns what is to be done (a zip to make, a copy to save, pages to tell). A rule
+proved for the steps holds for the server. Whoever waits for something, such as a zip, waits for a value of the cell. Two locks
+remain, for effects that are no step: writing the preferences or the passcode, and going from one screen to another.
 
 **Long work** (a zip, a save, a USB job) runs in a thread of its own. It asks the state whether to go on, between files and
 between pieces of 1 MiB, and it reports what happened with another step.
@@ -46,7 +48,15 @@ between pieces of 1 MiB, and it reports what happened with another step.
 6. **LAN:** a request that is not from this machine reaches only what is on the list, and nothing but the unlock page without
    the login while a passcode is set.
 
-Not proved: the externs, what the disk does, and that the web UI fits the JSON. The contract suite checks that last part.
+Not proved: the C# behind dafny-plus, what the disk does, and that the web UI fits the JSON. The contract suite checks that last part.
+
+## Different from Python, on purpose
+
+- A damaged passcode file stays until the user sets or removes the passcode, so the warning is there after each start. Python
+  deletes the file, and the next start knows nothing of it.
+- Copies are saved in the order of the list, not in that of the clicks.
+- Links below the library are not counted as photos.
+- The five bugs of the Python server that the contract suite marks with `xfail` are not here: see `contract/`.
 
 ## Checks
 
