@@ -9,6 +9,7 @@ module Web.Streams {
 	import Plus.Http.Transfer
 	import Plus.Http.WebSocket
 	import Plus.Json
+	import Plus.Text
 	import Plus.Utf8
 	import Application.Engine
 	import Application.Library
@@ -20,27 +21,18 @@ module Web.Streams {
 	import Domain.Sharing
 	import Answers
 	import Guard
-	import Pages
-	import Ranges
 
 	const MostFileBytes := 0x10_0000_0000_0000    // 4 PiB: the disk is the limit
 	const MostFieldBytes := 64 * 1024
+	const MostParts := 200_000                    // files and fields of one request: a phone page sends all that was chosen at once
 
+	// Main puts the gate before them: they do not pass through the ordinary handler.
 	function All(uploads: PhotoUploads, sends: TransferUploads, downloads: Downloads, news: News): seq<Server.Live> {
 		[Server.Streaming(POST, "/api/upload", uploads, Some(MostFileBytes)),
 			Server.Streaming(POST, "/api/transfer", sends, Some(MostFileBytes)),
 			Server.Streaming(GET, "/api/transfer/download", downloads),
 			Server.Streaming(GET, "/api/transfer/download-all", downloads),
 			Server.Sockets("/ws", news)]
-	}
-
-	// What all of them know. Server calls these handlers without the ordinary one before them, so each asks here first.
-	datatype Guarded = Guarded(pages: Pages.Pages, port: nat) {
-		function Refusal(app: App, request: Request): Option<Response> {
-			match Guard.Refusal(app, pages, port, request)
-			case None => None
-			case Some(response) => Some(Guard.WithHeaders(request, response))
-		}
 	}
 
 	function NameOf(part: Forms.Part): string {
@@ -52,33 +44,36 @@ module Web.Streams {
 		JsonResponse(200, Json.Object([("uploaded", Json.OfInt(count)), ("files", files)]))
 	}
 
+	// As the pages read it: {"detail": ...}.
+	function Refused(error: Transfer.Error): Response {
+		var answer := Transfer.Refusal(error);
+		Answers.Detail(answer.status, Text.Trim(Utf8.DecodeAll(answer.body)))
+	}
+
 	// The reason is for the log; the phone gets a short one.
 	method NotStored(engine: Engine.Engine, error: Transfer.Error) returns (response: Response) {
 		if error.NotSaved? {
 			engine.log.Error("an upload could not be stored: " + Files.Describe(error.fileError));
 			return Answers.Detail(500, "the file could not be stored");
 		}
-		return Transfer.Refusal(error);
+		return Refused(error);
 	}
 
 	// ---------------------------------------------------------------- photos over Wi-Fi
 
 	class PhotoUploads extends Server.StreamHandler {
 		const engine: Engine.Engine
-		const guard: Guarded
-		constructor (engine: Engine.Engine, guard: Guarded) { this.engine, this.guard := engine, guard; }
+		constructor (engine: Engine.Engine) { this.engine := engine; }
 
 		method Handle(request: Request, parameters: Router.Parameters, stream: Server.Stream) returns (response: Option<Response>)
 			decreases *
 		{
 			var app := engine.Now();
-			var refusal := guard.Refusal(app, request);
-			if refusal.Some? { return refusal; }
 			var token := request.Parameter("t").GetOr("");
 			if !IsUploadToken(app, token) { return Some(Answers.Refusal(Ended(UploadsEnded))); }
 			if !AcceptsUploads(app) { return Some(Answers.Refusal(NotNow(UploadsNotNow))); }
-			var form := Transfer.FormReader.Open(request, stream);
-			if form.Failure? { return Some(Transfer.Refusal(form.error)); }
+			var form := Transfer.FormReader.Open(request, stream, MostParts);
+			if form.Failure? { return Some(Refused(form.error)); }
 			var received := ReceiveAll(form.value, token);
 			match received {
 				case Failure(refused) => return Some(refused);
@@ -151,19 +146,15 @@ module Web.Streams {
 
 	class TransferUploads extends Server.StreamHandler {
 		const engine: Engine.Engine
-		const guard: Guarded
-		constructor (engine: Engine.Engine, guard: Guarded) { this.engine, this.guard := engine, guard; }
+		constructor (engine: Engine.Engine) { this.engine := engine; }
 
 		method Handle(request: Request, parameters: Router.Parameters, stream: Server.Stream) returns (response: Option<Response>)
 			decreases *
 		{
-			var app := engine.Now();
-			var refusal := guard.Refusal(app, request);
-			if refusal.Some? { return refusal; }
 			var staging := Transfers.MaySend(engine, request.Parameter("t").GetOr(""));
 			if staging.Failure? { return Some(Answers.Refusal(staging.error)); }
-			var form := Transfer.FormReader.Open(request, stream);
-			if form.Failure? { return Some(Transfer.Refusal(form.error)); }
+			var form := Transfer.FormReader.Open(request, stream, MostParts);
+			if form.Failure? { return Some(Refused(form.error)); }
 			var items := ReceiveAll(form.value, staging.value);
 			match items {
 				case Failure(refused) => return Some(refused);
@@ -307,15 +298,11 @@ module Web.Streams {
 
 	class Downloads extends Server.StreamHandler {
 		const engine: Engine.Engine
-		const guard: Guarded
-		constructor (engine: Engine.Engine, guard: Guarded) { this.engine, this.guard := engine, guard; }
+		constructor (engine: Engine.Engine) { this.engine := engine; }
 
 		method Handle(request: Request, parameters: Router.Parameters, stream: Server.Stream) returns (response: Option<Response>)
 			decreases *
 		{
-			var app := engine.Now();
-			var refusal := guard.Refusal(app, request);
-			if refusal.Some? { return refusal; }
 			var token := request.Parameter("t").GetOr("");
 			var patient := new Waiting(stream);
 			if request.path == "/api/transfer/download" {
@@ -323,13 +310,26 @@ module Web.Streams {
 				if id == "" { return Some(Answers.Refusal(Wrong(NoId))); }
 				var item := Transfers.Get(engine, token, id, patient);
 				if item.Failure? { return Some(Answers.Refusal(item.error)); }
-				response := Ranges.Send(stream, request, item.value.source, HeadersFor(TypeOf(item.value.kind), item.value.name));
+				response := Send(stream, request, item.value.source, HeadersFor(TypeOf(item.value.kind), item.value.name));
 			} else {
 				var zip := Transfers.DownloadAll(engine, token, patient);
 				if zip.Failure? { return Some(Answers.Refusal(zip.error)); }
-				response := Ranges.Send(stream, request, zip.value, HeadersFor("application/zip", Transfers.AllName));
+				response := Send(stream, request, zip.value, HeadersFor("application/zip", Transfers.AllName));
 				var _ := Files.Delete(zip.value);
 			}
+		}
+	}
+
+	// The file, or the part of it that was asked for. None: it was sent. An answer after the start of another one breaks the
+	// connection, so that nobody takes a part for everything.
+	method Send(stream: Server.Stream, request: Request, path: string, headers: Headers) returns (answer: Option<Response>)
+		decreases *
+	{
+		var sent := Transfer.ServeFile(stream, request, path, Response(200, headers, []));
+		match sent {
+			case Success(_) => return None;
+			case Failure(NotSaved(_)) => return Some(TextResponse(410, "Gone\n"));
+			case Failure(_) => return Some(EmptyResponse(500));
 		}
 	}
 
@@ -348,13 +348,10 @@ module Web.Streams {
 
 	class News extends Server.SocketHandler {
 		const engine: Engine.Engine
-		const guard: Guarded
-		constructor (engine: Engine.Engine, guard: Guarded) { this.engine, this.guard := engine, guard; }
+		constructor (engine: Engine.Engine) { this.engine := engine; }
 
 		method Refuse(request: Request, parameters: Router.Parameters) returns (refusal: Option<Response>) {
-			var app := engine.Now();
-			refusal := guard.Refusal(app, request);
-			if refusal.None? && !Guard.IsDesktop(request) { refusal := Some(Answers.Detail(403, "desktop-only")); }
+			return if Guard.IsDesktop(request) then None else Some(Answers.Detail(403, "desktop-only"));
 		}
 
 		method Handle(request: Request, parameters: Router.Parameters, socket: WebSocket.Socket)

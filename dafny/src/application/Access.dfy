@@ -5,7 +5,7 @@ module Application.Access {
 	import Plus.Hash
 	import Plus.Random
 	import Plus.Utf8
-	import Adapters.Scrypt
+	import Plus.Scrypt
 	import Adapters.Store
 	import Domain.Passcode
 	import opened Engine
@@ -18,10 +18,18 @@ module Application.Access {
 	method SetPasscode(engine: Engine, passcode: string) returns (r: Result<(), Problem>) {
 		if |passcode| < Shortest { return Failure(Wrong("passcode must be at least 4 characters")); }
 		var salt := Random.Bytes(Store.SaltLength);
-		var hash := Scrypt.Hash(passcode, salt);
+		var hash := HashOf(passcode, salt);
+		if hash.Failure? { return Failure(Broken(hash.error)); }
 		var secret := Random.Bytes(Store.KeyLength);
-		var changed := engine.ChangeLock(Some(Store.LockOf(salt, hash, secret)));
+		var changed := engine.ChangeLock(Some(Store.LockOf(salt, hash.value, secret)));
 		return if changed.Failure? then Failure(Broken(changed.error)) else Success(());
+	}
+
+	// With the parameters of the Python server, so that the passcode file of one is valid in the other.
+	method HashOf(passcode: string, salt: seq<uint8>) returns (r: Result<seq<uint8>, string>)
+		ensures r.Success? ==> |r.value| == 32
+	{
+		r := Scrypt.Derive(Utf8.Encode(passcode), salt, 0x4000, 8, 1, 32);
 	}
 
 	method ClearPasscode(engine: Engine) returns (r: Result<(), Problem>) {
@@ -63,8 +71,8 @@ module Application.Access {
 		match guess {
 			case ByLink(token) => return Hash.SameText(lock.link, token);
 			case ByPasscode(passcode) =>
-				var hash := Scrypt.Hash(passcode, lock.salt);
-				return Hash.SameSecret(hash, lock.hash);
+				var hash := HashOf(passcode, lock.salt);
+				return hash.Success? && Hash.SameSecret(hash.value, lock.hash);
 		}
 	}
 }

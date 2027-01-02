@@ -6,7 +6,7 @@ module Web.Answers {
 	import Plus.Format
 	import Plus.Json
 	import Plus.Utf8
-	import Domain.Qr
+	import Plus.Qr
 	import Domain.Sharing
 	import opened Application.Problems
 

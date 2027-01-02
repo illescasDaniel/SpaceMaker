@@ -111,16 +111,12 @@ module Web.Api {
 			decreases *
 		{
 			var app := engine.Now();
-			var refusal := Guard.Refusal(app, pages, port, request);
-			if refusal.Some? { response := refusal.value; }
-			else {
-				match request.verb {
-					case GET | HEAD => response := Get(app, request);
-					case POST => response := Post(request);
-					case PUT => response := Put(request);
-					case DELETE => response := Delete(request);
-					case _ => response := Answers.Detail(405, "Method Not Allowed");
-				}
+			match request.verb {
+				case GET | HEAD => response := Get(app, request);
+				case POST => response := Post(request);
+				case PUT => response := Put(request);
+				case DELETE => response := Delete(request);
+				case _ => response := Answers.Detail(405, "Method Not Allowed");
 			}
 			response := Guard.WithHeaders(request, response);
 		}
