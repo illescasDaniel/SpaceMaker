@@ -8,6 +8,7 @@ module SpaceMaker {
 	import Plus.Console
 	import Plus.Env
 	import Plus.Format
+	import Plus.Http.Middleware
 	import Plus.Http.Server
 	import Plus.Http.WebSocket
 	import Plus.Log
@@ -21,6 +22,7 @@ module SpaceMaker {
 	import Domain.LanPolicy
 	import Domain.Passcode
 	import Web.Api
+	import Web.Guard
 	import Web.Pages
 	import Web.Snapshot
 	import Web.Streams
@@ -77,14 +79,16 @@ module SpaceMaker {
 		if pages.Failure? { return pages.error; }
 		var engine := Start(places.value, options.port, pages.value.version);
 		var isOpen := !LanPolicy.IsThisMachine(options.host);
-		var guard := Streams.Guarded(pages.value, options.port);
-		var uploads := new Streams.PhotoUploads(engine, guard);
-		var sends := new Streams.TransferUploads(engine, guard);
-		var downloads := new Streams.Downloads(engine, guard);
-		var news := new Streams.News(engine, guard);
-		var handler := new Api.Handler(engine, pages.value, options.port, isOpen);
+		var uploads := new Streams.PhotoUploads(engine);
+		var sends := new Streams.TransferUploads(engine);
+		var downloads := new Streams.Downloads(engine);
+		var news := new Streams.News(engine);
+		var routes := new Api.Handler(engine, pages.value, options.port, isOpen);
+		var gate := new Guard.Gate(engine, pages.value, options.port);
+		var handler := new Middleware.Gated(gate, routes);
+		var live := Middleware.AllBehind(gate, Streams.All(uploads, sends, downloads, news));
 		var config := Server.Config(options.host, options.port, Server.Plain, MostBodyBytes, BodyMilliseconds, MostRequests, Threads);
-		var ended := Server.ServeHandler(config, handler, Streams.All(uploads, sends, downloads, news));
+		var ended := Server.ServeHandler(config, handler, live);
 		Transfers.Leave(engine);
 		return Why(ended, options);
 	}

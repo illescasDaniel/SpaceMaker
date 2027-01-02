@@ -1,4 +1,5 @@
 // What every request passes, whoever answers it: who may ask for it, and the headers of what goes back.
+// Main puts the Gate before the ordinary routes and before all streams and WebSockets.
 module Web.Guard {
 	import opened Std.Wrappers
 	import opened Plus.Http.Message
@@ -7,6 +8,7 @@ module Web.Guard {
 	import Plus.Http.Origins
 	import Plus.Text
 	import Application.Access
+	import Application.Engine
 	import Domain.LanPolicy
 	import opened Application.State
 	import Answers
@@ -40,6 +42,21 @@ module Web.Guard {
 			case NeedsLogin =>
 				var page := if WantsPage(request) then pages.Page("unlock.html").(status := 401) else Answers.Detail(401, "passcode-required");
 				Some(page.WithHeader("Cache-Control", "no-store"))
+	}
+
+	class Gate extends Middleware.Gate {
+		const engine: Engine.Engine
+		const pages: Pages.Pages
+		const port: nat
+		constructor (engine: Engine.Engine, pages: Pages.Pages, port: nat) {
+			this.engine, this.pages, this.port := engine, pages, port;
+		}
+
+		method Check(request: Request) returns (refusal: Option<Response>) {
+			var app := engine.Now();
+			refusal := Refusal(app, pages, port, request);
+			if refusal.Some? { refusal := Some(WithHeaders(request, refusal.value)); }
+		}
 	}
 
 	function Verdict(app: App, request: Request): LanPolicy.Verdict {

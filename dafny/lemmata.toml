@@ -18,6 +18,8 @@ standard-libraries = true
 unicode-char = true
 
 [dependencies]
+plus-formats = { path = ".dafny-plus/packages/plus-formats" }
+plus-crypto = { path = ".dafny-plus/packages/plus-crypto" }
 plus-http-server = { path = ".dafny-plus/packages/plus-http-server" }
 plus-http = { path = ".dafny-plus/packages/plus-http" }
 plus-sys = { path = ".dafny-plus/packages/plus-sys" }
